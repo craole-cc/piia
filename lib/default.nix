@@ -21,7 +21,7 @@ let
     mkMerge
     mkOption
     nameValuePair
-    optional
+    optional toList
     optionalAttrs
     optionalString
     pathExists
@@ -54,7 +54,7 @@ in
 
   lists = {
     construction = {
-      inherit optional;
+      inherit optional toList;
     };
     transformation = {
       inherit (lib) filter;

@@ -19,12 +19,12 @@ in
 {
   imports = [ ../modules ];
 
-  _module.args = {
-    lix = import ../lib/lix.nix { inherit lib; };
-    piInput = pi.packages.${system};
-  };
-
   config = mkIf cfg.enable {
+    _module.args = {
+      lix = import ../lib/lix.nix { inherit lib; };
+      piInput = pi.packages.${system};
+    };
+
     home.packages = [ cfg.package (hiPrio cfg.finalPackage) ];
 
     home.file = mkMerge [
