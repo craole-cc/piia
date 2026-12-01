@@ -1,0 +1,169 @@
+{
+  config,
+  lix,
+  pkgs,
+  piInput,
+  ...
+}:
+
+let
+  inherit (lix.attrsets.construction) optionalAttrs;
+  inherit (lix.attrsets.aggregation) recursiveUpdate;
+  inherit (lix.lists.construction) optional;
+  inherit (lix.options.construction) mkEnableOption mkOption;
+  inherit (lix.packages.access) makeBinPath;
+  inherit (lix.strings.aggregation) concatStringsSep;
+  inherit (lix.strings.construction) toJSON;
+  inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
+  inherit (lix.types.combinators) attrsOf listOf nullOr enum;
+  inherit (lix.types.primitives) package path str;
+
+  cfg = config.programs.pi;
+
+  settings = recursiveUpdate cfg.settings (
+    optionalAttrs (cfg.defaults.provider != null) {defaultProvider = cfg.defaults.provider;}
+    // optionalAttrs (cfg.defaults.model != null) {defaultModel = cfg.defaults.model;}
+    // optionalAttrs (cfg.defaults.thinkingLevel != null) {defaultThinkingLevel = cfg.defaults.thinkingLevel;}
+    // optionalAttrs (cfg.packages != []) {packages = cfg.packages;}
+  );
+
+  credentialPrologue = ''
+    set -a
+    for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
+      for candidate in $pattern; do
+        [ -f "$candidate" ] && . "$candidate"
+      done
+    done
+    set +a
+  '';
+
+  cliFlags = concatStringsSep " " (
+    optional (cfg.defaults.provider != null) "--provider ${escapeShellArg cfg.defaults.provider}"
+    ++ optional (cfg.defaults.model != null) "--model ${escapeShellArg cfg.defaults.model}"
+  );
+
+  finalPackage = pkgs.writeShellScriptBin "pi" ''
+    ${credentialPrologue}
+    export PATH=${makeBinPath cfg.environment.packages}:$PATH
+    exec ${cfg.package}/bin/pi ${cliFlags} "$@"
+  '';
+in
+{
+  options.programs.pi = {
+    enable = mkEnableOption "Pi distribution for this host";
+
+    package = mkOption {
+      type = package;
+      default = piInput.default;
+      defaultText = "inputs.pi.packages.\${system}.default";
+      description = "Upstream Pi package to wrap.";
+    };
+
+    settings = mkOption {
+      type = attrsOf (pkgs.formats.json {}).type;
+      default = { };
+      description = "Additional Pi settings, merged into settings.json.";
+    };
+
+    defaults = {
+      provider = mkOption {
+        type = nullOr str;
+        default = null;
+        description = "Startup provider, rendered as defaultProvider.";
+      };
+
+      model = mkOption {
+        type = nullOr str;
+        default = null;
+        description = "Startup model ID, rendered as defaultModel.";
+      };
+
+      thinkingLevel = mkOption {
+        type = nullOr (enum ["off" "minimal" "low" "medium" "high" "xhigh" "max"]);
+        default = null;
+        description = "Startup thinking level, rendered as defaultThinkingLevel.";
+      };
+    };
+
+    packages = mkOption {
+      type = listOf str;
+      default = [ ];
+      description = ''
+        Pi package declarations written into settings.json, for example
+        `npm:remote-pi@0.7.0`. Pi installs and reconciles these at startup
+        and on `/reload`; a failed install warns and is retried later.
+      '';
+    };
+
+    extensions = mkOption {
+      type = attrsOf path;
+      default = { };
+      description = "Pi extensions, keyed by file name, linked into extensions/ of the agent directory.";
+    };
+
+    skills = mkOption {
+      type = attrsOf path;
+      default = { };
+      description = "Pi skills, keyed by name, each a directory containing SKILL.md.";
+    };
+
+    instructions = mkOption {
+      type = nullOr str;
+      default = null;
+      description = "Text for AGENTS.md in the agent directory. Null writes nothing.";
+    };
+
+    models = mkOption {
+      type = attrsOf (pkgs.formats.json {}).type;
+      default = { };
+      description = "Custom provider definitions rendered as models.json.";
+    };
+
+    environment = {
+      packages = mkOption {
+        type = listOf package;
+        default = [ pkgs.ripgrep pkgs.fd pkgs.git ];
+        defaultText = "[ pkgs.ripgrep pkgs.fd pkgs.git ]";
+        description = "CLI packages available on PATH for Pi and its extensions.";
+      };
+
+      credentialFiles = mkOption {
+        type = listOf str;
+        default = [
+          "$HOME/.pi/agent/.env"
+        ];
+        defaultText = ''[ "$HOME/.pi/agent/.env" ]'';
+        description = ''
+          Ordered dotenv paths or glob patterns sourced before Pi starts.
+          Later files override earlier values; glob matches expand in shell
+          order and missing files are skipped.
+        '';
+      };
+    };
+
+    finalPackage = mkOption {
+      type = package;
+      readOnly = true;
+      description = "Wrapped Pi package with credentials, environment, and startup flags applied.";
+    };
+
+    settingsJson = mkOption {
+      type = nullOr str;
+      readOnly = true;
+      description = "Rendered settings.json content, or null when there is nothing to write.";
+    };
+
+    modelsJson = mkOption {
+      type = nullOr str;
+      readOnly = true;
+      description = "Rendered models.json content, or null when there is nothing to write.";
+    };
+  };
+
+  config.programs.pi = {
+    inherit finalPackage;
+
+    settingsJson = if settings == { } then null else toJSON settings;
+    modelsJson = if cfg.models == { } then null else toJSON cfg.models;
+  };
+}
