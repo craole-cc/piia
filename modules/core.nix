@@ -5,32 +5,34 @@
   pi,
   ...
 }: let
-  inherit (lix.attrsets.construction) optionalAttrs;
+  dom = "programs";
+  mod = "pi";
+  cfg = config.${dom}.${mod};
+
   inherit (lix.attrsets.aggregation) recursiveUpdate;
+  inherit (lix.attrsets.construction) optionalAttrs;
   inherit (lix.lists.construction) optional;
   inherit (lix.options.construction) mkEnableOption mkOption;
   inherit (lix.packages.access) makeBinPath;
   inherit (lix.strings.aggregation) concatStringsSep;
   inherit (lix.strings.construction) toJSON;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
-  inherit
-    (lix.types.combinators)
-    attrsOf
-    listOf
-    nullOr
-    enum
-    ;
+  inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
 
-  cfg = config.programs.pi;
-
   settings = recursiveUpdate cfg.settings (
-    optionalAttrs (cfg.defaults.provider != null) {defaultProvider = cfg.defaults.provider;}
-    // optionalAttrs (cfg.defaults.model != null) {defaultModel = cfg.defaults.model;}
+    optionalAttrs (cfg.defaults.provider != null) {
+      defaultProvider = cfg.defaults.provider;
+    }
+    // optionalAttrs (cfg.defaults.model != null) {
+      defaultModel = cfg.defaults.model;
+    }
     // optionalAttrs (cfg.defaults.thinkingLevel != null) {
       defaultThinkingLevel = cfg.defaults.thinkingLevel;
     }
-    // optionalAttrs (cfg.packages != []) {packages = cfg.packages;}
+    // optionalAttrs (cfg.packages != []) {
+      inherit (cfg) packages;
+    }
   );
 
   credentialPrologue = ''
@@ -44,8 +46,10 @@
   '';
 
   cliFlags = concatStringsSep " " (
-    optional (cfg.defaults.provider != null) "--provider ${escapeShellArg cfg.defaults.provider}"
-    ++ optional (cfg.defaults.model != null) "--model ${escapeShellArg cfg.defaults.model}"
+    optional (cfg.defaults.provider != null)
+    "--provider ${escapeShellArg cfg.defaults.provider}"
+    ++ optional (cfg.defaults.model != null)
+    "--model ${escapeShellArg cfg.defaults.model}"
   );
 
   finalPackage = pkgs.writeShellScriptBin "pi" ''
@@ -54,7 +58,7 @@
     exec ${cfg.package}/bin/pi ${cliFlags} "$@"
   '';
 in {
-  options.programs.pi = {
+  options.${dom}.${mod} = {
     enable = mkEnableOption "Pi distribution for this host";
 
     package = mkOption {
@@ -140,7 +144,7 @@ in {
           pkgs.fd
           pkgs.git
         ];
-        defaultText = "[ pkgs.ripgrep pkgs.fd pkgs.git ]";
+        defaultText = "with pkgs;[ ripgrep fd git ]";
         description = "CLI packages available on PATH for Pi and its extensions.";
       };
 
@@ -177,13 +181,14 @@ in {
     };
   };
 
-  config.programs.pi = {
+  config.${dom}.${mod} = {
     inherit finalPackage;
 
     settingsJson =
       if settings == {}
       then null
       else toJSON settings;
+
     modelsJson =
       if cfg.models == {}
       then null

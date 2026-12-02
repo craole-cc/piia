@@ -7,6 +7,11 @@
     [formatter.alejandra]
     command = "${pkgs.alejandra}/bin/alejandra"
     includes = ["*.nix"]
+
+    [formatter.rumdl]
+    command = "${pkgs.rumdl}/bin/rumdl"
+    options = ["fmt"]
+    includes = ["*.md"]
   '';
 in {
   formatter = pkgs.writeShellScriptBin "pi-format" ''

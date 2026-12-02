@@ -18,6 +18,6 @@ in {
   };
 
   config = mkIf cfg.enable {
-    environment.systemPackages = [cfg.package (hiPrio cfg.finalPackage)];
+    environment.systemPackages = [cfg.package (hiPrio cfg.package)];
   };
 }
