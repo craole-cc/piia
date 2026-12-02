@@ -36,7 +36,7 @@
 
   evaluated = let
     eval = evalModules {
-      modules = [paths.modules] ++ extraModules;
+      modules = [paths.modules.default] ++ extraModules;
       inherit specialArgs;
     };
     config = eval.config.programs.pi;

@@ -4,8 +4,7 @@
   pkgs,
   pi,
   ...
-}:
-let
+}: let
   inherit (lix.attrsets.construction) optionalAttrs;
   inherit (lix.attrsets.aggregation) recursiveUpdate;
   inherit (lix.lists.construction) optional;
@@ -14,7 +13,8 @@ let
   inherit (lix.strings.aggregation) concatStringsSep;
   inherit (lix.strings.construction) toJSON;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
-  inherit (lix.types.combinators)
+  inherit
+    (lix.types.combinators)
     attrsOf
     listOf
     nullOr
@@ -25,12 +25,12 @@ let
   cfg = config.programs.pi;
 
   settings = recursiveUpdate cfg.settings (
-    optionalAttrs (cfg.defaults.provider != null) { defaultProvider = cfg.defaults.provider; }
-    // optionalAttrs (cfg.defaults.model != null) { defaultModel = cfg.defaults.model; }
+    optionalAttrs (cfg.defaults.provider != null) {defaultProvider = cfg.defaults.provider;}
+    // optionalAttrs (cfg.defaults.model != null) {defaultModel = cfg.defaults.model;}
     // optionalAttrs (cfg.defaults.thinkingLevel != null) {
       defaultThinkingLevel = cfg.defaults.thinkingLevel;
     }
-    // optionalAttrs (cfg.packages != [ ]) { packages = cfg.packages; }
+    // optionalAttrs (cfg.packages != []) {packages = cfg.packages;}
   );
 
   credentialPrologue = ''
@@ -53,8 +53,7 @@ let
     export PATH=${makeBinPath cfg.environment.packages}:$PATH
     exec ${cfg.package}/bin/pi ${cliFlags} "$@"
   '';
-in
-{
+in {
   options.programs.pi = {
     enable = mkEnableOption "Pi distribution for this host";
 
@@ -66,8 +65,8 @@ in
     };
 
     settings = mkOption {
-      type = attrsOf (pkgs.formats.json { }).type;
-      default = { };
+      type = attrsOf (pkgs.formats.json {}).type;
+      default = {};
       description = "Additional Pi settings, merged into settings.json.";
     };
 
@@ -101,7 +100,7 @@ in
 
     packages = mkOption {
       type = listOf str;
-      default = [ ];
+      default = [];
       description = ''
         Pi package declarations written into settings.json, for example
         `npm:remote-pi@0.7.0`. Pi installs and reconciles these at startup
@@ -111,13 +110,13 @@ in
 
     extensions = mkOption {
       type = attrsOf path;
-      default = { };
+      default = {};
       description = "Pi extensions, keyed by file name, linked into extensions/ of the agent directory.";
     };
 
     skills = mkOption {
       type = attrsOf path;
-      default = { };
+      default = {};
       description = "Pi skills, keyed by name, each a directory containing SKILL.md.";
     };
 
@@ -128,8 +127,8 @@ in
     };
 
     models = mkOption {
-      type = attrsOf (pkgs.formats.json { }).type;
-      default = { };
+      type = attrsOf (pkgs.formats.json {}).type;
+      default = {};
       description = "Custom provider definitions rendered as models.json.";
     };
 
@@ -181,7 +180,13 @@ in
   config.programs.pi = {
     inherit finalPackage;
 
-    settingsJson = if settings == { } then null else toJSON settings;
-    modelsJson = if cfg.models == { } then null else toJSON cfg.models;
+    settingsJson =
+      if settings == {}
+      then null
+      else toJSON settings;
+    modelsJson =
+      if cfg.models == {}
+      then null
+      else toJSON cfg.models;
   };
 }

@@ -3,85 +3,84 @@
   inputs,
   paths,
   nixpkgs,
-}:
-let
+}: let
   inherit (lib.attrsets) genAttrs recursiveUpdate;
   inherit (lib) isAttrs isString;
   inherit (lib.trivial) seq;
 
-  forAllSystems =
-    {
-      systems ? [
-        "aarch64-darwin"
-        "aarch64-linux"
-        "x86_64-linux"
-      ],
-    }:
+  forAllSystems = {
+    systems ? [
+      "aarch64-darwin"
+      "aarch64-linux"
+      "x86_64-linux"
+    ],
+  }:
     genAttrs systems;
   pkgsFor = system: nixpkgs.legacyPackages.${system};
-  packagesFor =
-    pkgs:
+  packagesFor = pkgs:
     import paths.packages (mkArgs {
       inherit pkgs;
     });
 
-  resolvePkgsOrSystem =
-    {
-      system ? null,
-      pkgs ? null,
-    }:
-    #> Fail loudly if neither `system` nor `pkgs` was supplied.
-    if system == null && pkgs == null then
-      throw "mkArgs: at least one of `system` or `pkgs` must be non-null"
-    else
-      let
-        pkgs' = if pkgs != null then pkgs else pkgsFor system;
-        system' = if system != null then system else pkgs'.stdenv.hostPlatform.system;
-      in
-      {
-        pkgs = pkgs';
-        system = system';
-      };
+  resolvePkgsOrSystem = {
+    system ? null,
+    pkgs ? null,
+  }:
+  #> Fail loudly if neither `system` nor `pkgs` was supplied.
+    if system == null && pkgs == null
+    then throw "mkArgs: at least one of `system` or `pkgs` must be non-null"
+    else let
+      pkgs' =
+        if pkgs != null
+        then pkgs
+        else pkgsFor system;
+      system' =
+        if system != null
+        then system
+        else pkgs'.stdenv.hostPlatform.system;
+    in {
+      pkgs = pkgs';
+      system = system';
+    };
 
-  mkLix =
-    argument:
+  mkLix = argument:
     import paths.libraries {
       inherit inputs paths nixpkgs;
       lib =
-        if isString argument then
-          (resolvePkgsOrSystem { system = argument; }).pkgs.lib
-        else if isAttrs argument && argument ? lib then
-          argument.lib
-        else if isAttrs argument && (argument ? system || argument ? pkgs) then
+        if isString argument
+        then (resolvePkgsOrSystem {system = argument;}).pkgs.lib
+        else if isAttrs argument && argument ? lib
+        then argument.lib
+        else if isAttrs argument && (argument ? system || argument ? pkgs)
+        then
           (resolvePkgsOrSystem {
             system = argument.system or null;
             pkgs = argument.pkgs or null;
           }).pkgs.lib
-        else
-          argument;
+        else argument;
     };
 
-  mkArgs =
-    {
-      system ? null,
-      pkgs ? null,
-      extraArgs ? { },
-      ...
-    }@args:
-    let
-      resolved = (resolvePkgsOrSystem { inherit system pkgs; }) // {
+  mkArgs = {
+    system ? null,
+    pkgs ? null,
+    extraArgs ? {},
+    ...
+  } @ args: let
+    resolved =
+      (resolvePkgsOrSystem {inherit system pkgs;})
+      // {
         args = recursiveUpdate args extraArgs;
       };
-    in
+  in
     seq resolved.pkgs (
       recursiveUpdate {
         inherit paths inputs;
         inherit (resolved) pkgs system;
-        lix = mkLix { inherit (resolved) pkgs system; };
-      } resolved.args
+        lix = mkLix {inherit (resolved) pkgs system;};
+      }
+      resolved.args
     );
-in
-{
+in {
   inherit
     forAllSystems
     mkArgs

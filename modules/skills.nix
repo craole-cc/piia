@@ -2,8 +2,7 @@
   lix,
   pkgs,
   ...
-}:
-let
+}: let
   inherit (lix.attrsets.access) attrNames;
   inherit (lix.attrsets.construction) listToAttrs nameValuePair;
   inherit (lix.filesystem.access) readDir;
@@ -33,15 +32,15 @@ let
   local = listToAttrs (
     map (
       file:
-      nameValuePair (stemOf file) (
-        pkgs.runCommandLocal "skill-${stemOf file}" { } ''
-          mkdir -p "$out"
-          cp ${../skills + "/${file}"} "$out/SKILL.md"
-        ''
-      )
-    ) localFiles
+        nameValuePair (stemOf file) (
+          pkgs.runCommandLocal "skill-${stemOf file}" {} ''
+            mkdir -p "$out"
+            cp ${../skills + "/${file}"} "$out/SKILL.md"
+          ''
+        )
+    )
+    localFiles
   );
-in
-{
+in {
   config.programs.pi.skills = curated // local;
 }
