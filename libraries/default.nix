@@ -1,7 +1,7 @@
 {
   inputs,
   paths,
-  lib,
+  lib ? inputs.nixpkgs.lib or (throw "lib is required in from nixpkgs"),
   ...
 } @ passthru: let
   inherit (lib.attrsets) recursiveUpdate;
