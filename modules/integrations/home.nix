@@ -12,6 +12,8 @@ let
     libraries = ../../libraries;
   };
 
+  modules = import paths.modules {inherit inputs nixpkgs;};
+
   lix = import paths.libraries {
     inherit
       inputs
@@ -38,7 +40,7 @@ in
 
     cfg = config.programs.pi;
   in {
-    imports = [paths.modules];
+    imports = [modules.default];
 
     config = {
       _module.args = {
