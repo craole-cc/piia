@@ -30,8 +30,7 @@
     nixCore,
     ...
   } @ inputs: let
-    inherit (nixCore) lib;
-
+    nixpkgs = nixCore;
     paths = {
       modules = import ./modules {inherit mkArgs;};
       skills = ./skills;
@@ -40,33 +39,33 @@
     };
 
     libraries = import paths.libraries {
-      inherit lib inputs paths;
-      nixpkgs = nixCore;
+      inherit inputs paths nixpkgs;
     };
     inherit (libraries) mkArgs pkgsFor packagesFor;
     forAllSystems = libraries.forAllSystems {};
-  in {
-    lib = forAllSystems (system: mkArgs {inherit system;});
+  in
+    paths.modules.integration
+    // {
+      lib = forAllSystems (system: mkArgs {inherit system;});
 
-    packages = forAllSystems (
-      system: let
-        packageSet = packagesFor (pkgsFor system);
-        pi = packageSet.pi.package;
-      in {
-        inherit pi;
-        inherit (packageSet) formatter;
-        default = pi;
-      }
-    );
+      packages = forAllSystems (
+        system: let
+          packageSet = packagesFor (pkgsFor system);
+          pi = packageSet.pi.package;
+        in {
+          inherit pi;
+          inherit (packageSet) formatter;
+          default = pi;
+        }
+      );
 
-    overlays.default = final: prev: (packagesFor prev).pi.overlay final prev;
+      overlays.default = final: prev: (packagesFor prev).pi.overlay final prev;
 
-    checks = forAllSystems (system: {
-      default = self.packages.${system}.default;
-      formatter = (packagesFor (pkgsFor system)).checks;
-    });
+      checks = forAllSystems (system: {
+        default = self.packages.${system}.default;
+        formatter = (packagesFor (pkgsFor system)).checks;
+      });
 
-    formatter = forAllSystems (system: self.packages.${system}.formatter);
-
-  } // paths.modules.integration;
+      formatter = forAllSystems (system: self.packages.${system}.formatter);
+    };
 }

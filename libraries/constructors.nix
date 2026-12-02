@@ -3,6 +3,7 @@
   inputs,
   paths,
   nixpkgs,
+  ...
 }: let
   inherit (lib.attrsets) genAttrs recursiveUpdate;
   inherit (lib) isAttrs isString;

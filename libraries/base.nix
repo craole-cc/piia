@@ -1,4 +1,4 @@
-{lib}:
+{lib, ...}:
 # Namespaced lib subset for this flake, mirroring the dotDots conventions.
 # Build it once per evaluation from a plain lib and pass it as `lix`.
 let
