@@ -1,6 +1,8 @@
-{ lix, pkgs, ... }:
-
-let
+{
+  lix,
+  pkgs,
+  ...
+}: let
   inherit (lix.attrsets.access) attrNames;
   inherit (lix.attrsets.construction) listToAttrs nameValuePair;
   inherit (lix.filesystem.access) readDir;
@@ -14,7 +16,7 @@ let
     rev = "49f948faa9258a0c61caceaf225e179651397431";
     hash = "sha256-t4oGnFg0YpxJaQiFpgTiwYhaFoZK6wPDiqvHoG0bXiU=";
   };
-  curatedNames = [ "gh-fix-ci" "gh-address-comments" ];
+  curatedNames = ["gh-fix-ci" "gh-address-comments"];
   curated = listToAttrs (
     map (name: nameValuePair name (openaiSource + "/skills/.curated/${name}")) curatedNames
   );
@@ -23,15 +25,15 @@ let
   localFiles = filter (file: entries.${file} == "regular" && hasSuffix ".md" file) (attrNames entries);
   stemOf = file: substring 0 (stringLength file - 3) file;
   local = listToAttrs (
-    map (file:
-      nameValuePair (stemOf file) (pkgs.runCommandLocal "skill-${stemOf file}" {} ''
-        mkdir -p "$out"
-        cp ${../skills + "/${file}"} "$out/SKILL.md"
-      '')
+    map (
+      file:
+        nameValuePair (stemOf file) (pkgs.runCommandLocal "skill-${stemOf file}" {} ''
+          mkdir -p "$out"
+          cp ${../skills + "/${file}"} "$out/SKILL.md"
+        '')
     )
     localFiles
   );
-in
-{
+in {
   config.programs.pi.skills = curated // local;
 }

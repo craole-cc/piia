@@ -2,11 +2,9 @@
   config,
   lix,
   pkgs,
-  piInput,
+  pi,
   ...
-}:
-
-let
+}: let
   inherit (lix.attrsets.construction) optionalAttrs;
   inherit (lix.attrsets.aggregation) recursiveUpdate;
   inherit (lix.lists.construction) optional;
@@ -47,21 +45,20 @@ let
     export PATH=${makeBinPath cfg.environment.packages}:$PATH
     exec ${cfg.package}/bin/pi ${cliFlags} "$@"
   '';
-in
-{
+in {
   options.programs.pi = {
     enable = mkEnableOption "Pi distribution for this host";
 
     package = mkOption {
       type = package;
-      default = piInput.default;
+      default = pi.packages.default;
       defaultText = "inputs.pi.packages.\${system}.default";
       description = "Upstream Pi package to wrap.";
     };
 
     settings = mkOption {
       type = attrsOf (pkgs.formats.json {}).type;
-      default = { };
+      default = {};
       description = "Additional Pi settings, merged into settings.json.";
     };
 
@@ -87,7 +84,7 @@ in
 
     packages = mkOption {
       type = listOf str;
-      default = [ ];
+      default = [];
       description = ''
         Pi package declarations written into settings.json, for example
         `npm:remote-pi@0.7.0`. Pi installs and reconciles these at startup
@@ -97,13 +94,13 @@ in
 
     extensions = mkOption {
       type = attrsOf path;
-      default = { };
+      default = {};
       description = "Pi extensions, keyed by file name, linked into extensions/ of the agent directory.";
     };
 
     skills = mkOption {
       type = attrsOf path;
-      default = { };
+      default = {};
       description = "Pi skills, keyed by name, each a directory containing SKILL.md.";
     };
 
@@ -115,14 +112,14 @@ in
 
     models = mkOption {
       type = attrsOf (pkgs.formats.json {}).type;
-      default = { };
+      default = {};
       description = "Custom provider definitions rendered as models.json.";
     };
 
     environment = {
       packages = mkOption {
         type = listOf package;
-        default = [ pkgs.ripgrep pkgs.fd pkgs.git ];
+        default = [pkgs.ripgrep pkgs.fd pkgs.git];
         defaultText = "[ pkgs.ripgrep pkgs.fd pkgs.git ]";
         description = "CLI packages available on PATH for Pi and its extensions.";
       };
@@ -163,7 +160,13 @@ in
   config.programs.pi = {
     inherit finalPackage;
 
-    settingsJson = if settings == { } then null else toJSON settings;
-    modelsJson = if cfg.models == { } then null else toJSON cfg.models;
+    settingsJson =
+      if settings == {}
+      then null
+      else toJSON settings;
+    modelsJson =
+      if cfg.models == {}
+      then null
+      else toJSON cfg.models;
   };
 }
