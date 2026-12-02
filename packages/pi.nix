@@ -16,11 +16,11 @@
   inherit (lix.modules.evaluation) evalModules;
   inherit (lix.attrsets.aggregation) recursiveUpdate;
 
-  #> `input` is the flake input itself; its per-system packages live under `pi.packages`.
+  #> `input` is the flake input itself; its packages are keyed by system.
   pi = {
     inherit input;
     overlay = input.overlays.default;
-    packages = input.packages.${system};
+    packages = input.packages;
   };
 
   specialArgs =

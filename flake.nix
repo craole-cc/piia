@@ -32,7 +32,7 @@
   } @ inputs: let
     nixpkgs = nixCore;
     paths = {
-      modules = import ./modules {inherit mkArgs;};
+      modules = import ./modules {inherit inputs nixpkgs;};
       skills = ./skills;
       packages = ./packages;
       libraries = ./libraries;

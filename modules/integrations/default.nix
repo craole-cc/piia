@@ -1,6 +1,9 @@
-{mkArgs}: let
-  core = import ./core.nix {inherit mkArgs;};
-  home = import ./home.nix {inherit mkArgs;};
+{
+  inputs,
+  nixpkgs,
+}: let
+  core = import ./core.nix {inherit inputs nixpkgs;};
+  home = import ./home.nix {inherit inputs nixpkgs;};
   withDefault = module: {
     pi = module;
     default = module;

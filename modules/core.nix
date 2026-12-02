@@ -63,8 +63,8 @@ in {
 
     package = mkOption {
       type = package;
-      default = pi.packages.default;
-      defaultText = "inputs.pi.packages.\${system}.default";
+      default = pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      defaultText = "inputs.pi.packages.\${pkgs.stdenv.hostPlatform.system}.default";
       description = "Upstream Pi package to wrap.";
     };
 
