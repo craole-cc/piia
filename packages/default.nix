@@ -1,3 +1,3 @@
-args: {
-  pi = import ./pi.nix args;
-}
+args:
+import ./pi.nix args
+// import ./formatter.nix args

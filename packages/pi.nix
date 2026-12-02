@@ -23,7 +23,16 @@
     packages = input.packages.${system};
   };
 
-  specialArgs = recursiveUpdate {inherit pkgs lix pi system;} extraArgs;
+  specialArgs =
+    recursiveUpdate {
+      inherit
+        pkgs
+        lix
+        pi
+        system
+        ;
+    }
+    extraArgs;
 
   evaluated = let
     eval = evalModules {
@@ -40,5 +49,4 @@
   package = evaluated.config.finalPackage.overrideAttrs (old: {
     passthru = (old.passthru or {}) // evaluated.args;
   });
-in
-  evaluated.args // {inherit package;}
+in {pi = evaluated.args // {inherit package;};}

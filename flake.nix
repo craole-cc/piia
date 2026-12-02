@@ -25,49 +25,53 @@
     };
   };
 
-  outputs = {
-    self,
-    nixCore,
-    ...
-  } @ inputs: let
-    inherit (nixCore) lib;
+  outputs =
+    {
+      self,
+      nixCore,
+      ...
+    }@inputs:
+    let
+      inherit (nixCore) lib;
 
-    forAllSystems = lib.genAttrs [
-      "aarch64-darwin"
-      "aarch64-linux"
-      "x86_64-linux"
-    ];
+      paths = {
+        modules = ./modules;
+        skills = ./skills;
+        packages = ./packages;
+        libraries = ./libraries;
+      };
 
-    paths = {
-      modules = ./modules;
-      skills = ./skills;
-      packages = ./packages;
-      libraries = ./libraries;
+      libraries = import paths.libraries {
+        inherit lib inputs paths;
+        nixpkgs = nixCore;
+      };
+      inherit (libraries) mkArgs pkgsFor packagesFor;
+      forAllSystems = libraries.forAllSystems { };
+    in
+    {
+      lib = forAllSystems (system: mkArgs { inherit system; });
+
+      packages = forAllSystems (
+        system:
+        let
+          packageSet = packagesFor (pkgsFor system);
+          pi = packageSet.pi.package;
+        in
+        {
+          inherit pi;
+          inherit (packageSet) formatter;
+          default = pi;
+        }
+      );
+
+      overlays.default = final: prev: (packagesFor prev).pi.overlay final prev;
+
+      checks = forAllSystems (system: {
+        default = self.packages.${system}.default;
+      });
+
+      formatter = forAllSystems (system: self.packages.${system}.formatter);
+
+      homeManagerModules.default = import ./modules/home.nix { inherit mkArgs; };
     };
-
-    pkgsFor = system: nixCore.legacyPackages.${system};
-    packagesFor = pkgs: import paths.packages (mkArgs {inherit pkgs;});
-    inherit (import paths.libraries {inherit lib inputs paths pkgsFor;}) mkArgs;
-  in {
-    lib = forAllSystems (system: mkArgs {inherit system;});
-
-    packages = forAllSystems (system: let
-      pi = (packagesFor (pkgsFor system)).pi.package;
-    in {
-      inherit pi;
-      default = pi;
-    });
-
-    overlays.default = final: prev:
-      (packagesFor prev).pi.overlay final prev;
-
-    checks = forAllSystems (system: {
-      default = self.packages.${system}.default;
-    });
-
-    formatter =
-      forAllSystems (system: (pkgsFor system).nixfmt-tree);
-
-    homeManagerModules.default = import ./modules/home.nix {inherit mkArgs;};
-  };
 }

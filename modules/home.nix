@@ -1,10 +1,12 @@
 # Home Manager module for the craole-cc Pi distribution.
-{mkArgs}: {
+{ mkArgs }:
+{
   config,
   pkgs,
   ...
-} @ extraArgs: let
-  args = mkArgs ({inherit pkgs;} // extraArgs);
+}@extraArgs:
+let
+  args = mkArgs ({ inherit pkgs; } // extraArgs);
   inherit (args) lix paths;
   packages = import paths.packages args;
 
@@ -14,8 +16,9 @@
   inherit (lix.packages.construction) hiPrio;
 
   cfg = config.programs.pi;
-in {
-  imports = [paths.modules];
+in
+{
+  imports = [ paths.modules ];
 
   _module.args = {
     inherit lix;
@@ -39,21 +42,19 @@ in {
         ".pi/agent/AGENTS.md".text = cfg.instructions;
       })
       (mapAttrs' (
-          name: source:
-            nameValuePair ".pi/agent/extensions/${name}" {
-              inherit source;
-              force = true;
-            }
-        )
-        cfg.extensions)
+        name: source:
+        nameValuePair ".pi/agent/extensions/${name}" {
+          inherit source;
+          force = true;
+        }
+      ) cfg.extensions)
       (mapAttrs' (
-          name: source:
-            nameValuePair ".pi/agent/skills/${name}" {
-              inherit source;
-              force = true;
-            }
-        )
-        cfg.skills)
+        name: source:
+        nameValuePair ".pi/agent/skills/${name}" {
+          inherit source;
+          force = true;
+        }
+      ) cfg.skills)
     ];
   };
 }
