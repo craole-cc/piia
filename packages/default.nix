@@ -1,1 +1,1 @@
-./pi.nix
+import ./pi.nix

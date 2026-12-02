@@ -39,4 +39,5 @@
   package = evaluated.config.finalPackage.overrideAttrs (old: {
     passthru = (old.passthru or {}) // evaluated.args;
   });
-in {pi = evaluated.args // {inherit package;};}
+in
+  evaluated.args // {inherit package;}
