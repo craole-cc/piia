@@ -12,12 +12,17 @@
 in {
   imports = [paths.modules.default];
 
-  _module.args = {
-    inherit lix;
-    inherit (packages) pi;
-  };
+  config = {
+    #?> Module arguments stay outside mkIf: the imported core modules need them
+    #?> to evaluate their defaults even when `enable` is false.
+    _module.args = {
+      inherit lix;
+      inherit (packages) pi;
+    };
 
-  config = mkIf cfg.enable {
-    environment.systemPackages = [cfg.package (hiPrio cfg.package)];
+    environment.systemPackages = mkIf cfg.enable [
+      cfg.package
+      (hiPrio cfg.finalPackage)
+    ];
   };
 }
