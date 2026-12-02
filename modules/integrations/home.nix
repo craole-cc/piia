@@ -23,37 +23,39 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = [
-      cfg.package
-      (hiPrio cfg.finalPackage)
-    ];
+    home = {
+      packages = [
+        cfg.package
+        (hiPrio cfg.finalPackage)
+      ];
 
-    home.file = mkMerge [
-      (optionalAttrs (cfg.settingsJson != null) {
-        ".pi/agent/settings.json".text = cfg.settingsJson;
-      })
-      (optionalAttrs (cfg.modelsJson != null) {
-        ".pi/agent/models.json".text = cfg.modelsJson;
-      })
-      (optionalAttrs (cfg.instructions != null) {
-        ".pi/agent/AGENTS.md".text = cfg.instructions;
-      })
-      (mapAttrs' (
-          name: source:
-            nameValuePair ".pi/agent/extensions/${name}" {
-              inherit source;
-              force = true;
-            }
-        )
-        cfg.extensions)
-      (mapAttrs' (
-          name: source:
-            nameValuePair ".pi/agent/skills/${name}" {
-              inherit source;
-              force = true;
-            }
-        )
-        cfg.skills)
-    ];
+      file = mkMerge [
+        (optionalAttrs (cfg.settingsJson != null) {
+          ".pi/agent/settings.json".text = cfg.settingsJson;
+        })
+        (optionalAttrs (cfg.modelsJson != null) {
+          ".pi/agent/models.json".text = cfg.modelsJson;
+        })
+        (optionalAttrs (cfg.instructions != null) {
+          ".pi/agent/AGENTS.md".text = cfg.instructions;
+        })
+        (mapAttrs' (
+            name: source:
+              nameValuePair ".pi/agent/extensions/${name}" {
+                inherit source;
+                force = true;
+              }
+          )
+          cfg.extensions)
+        (mapAttrs' (
+            name: source:
+              nameValuePair ".pi/agent/skills/${name}" {
+                inherit source;
+                force = true;
+              }
+          )
+          cfg.skills)
+      ];
+    };
   };
 }
