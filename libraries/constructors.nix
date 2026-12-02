@@ -35,5 +35,4 @@
       extraArgs
     );
 
-  mkPi = pkgs: (import paths.packages (mkArgs {inherit pkgs;})).pi;
-in {inherit mkArgs mkPi;}
+in {inherit mkArgs;}

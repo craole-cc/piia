@@ -11,6 +11,7 @@
   ),
   pkgs,
   system ? pkgs.stdenv.hostPlatform.system,
+  ...
 }: let
   inherit (lix.modules.evaluation) evalModules;
   inherit (lix.attrsets.aggregation) recursiveUpdate;
@@ -18,7 +19,7 @@
   #> `input` is the flake input itself; its per-system packages live under `pi.packages`.
   pi = {
     inherit input;
-    overlay = input.overlay.default;
+    overlay = input.overlays.default;
     packages = input.packages.${system};
   };
 

@@ -1,1 +1,3 @@
-import ./pi.nix
+args: {
+  pi = import ./pi.nix args;
+}
