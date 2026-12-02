@@ -5,8 +5,8 @@
   nixpkgs,
   ...
 }: let
-  inherit (lib.attrsets) genAttrs recursiveUpdate;
-  inherit (lib) isAttrs isString;
+  inherit (lib.attrsets) attrNames genAttrs mapAttrs recursiveUpdate;
+  inherit (lib.strings) isAttrs isString readFile;
   inherit (lib.trivial) seq;
 
   forAllSystems = {
@@ -17,11 +17,19 @@
     ],
   }:
     genAttrs systems;
+
   pkgsFor = system: nixpkgs.legacyPackages.${system};
-  packagesFor = pkgs:
-    import paths.packages (mkArgs {
-      inherit pkgs;
-    });
+
+  packagesFor = {
+    system ? null,
+    pkgs ? null,
+  } @ args:
+    import paths.packages (mkArgs args);
+
+  skillsFor = catalogue: {
+    names = attrNames catalogue;
+    contents = mapAttrs (_name: directory: readFile "${directory}/SKILL.md") catalogue;
+  };
 
   resolvePkgsOrSystem = {
     system ? null,
@@ -78,6 +86,7 @@
         inherit paths inputs;
         inherit (resolved) pkgs system;
         lix = mkLix {inherit (resolved) pkgs system;};
+        skills = skillsFor (packagesFor {inherit (resolved) pkgs;}).pi.config.skills;
       }
       resolved.args
     );
@@ -86,7 +95,9 @@ in {
     forAllSystems
     mkArgs
     mkLix
-    pkgsFor
     packagesFor
+    pkgsFor
+    resolvePkgsOrSystem
+    skillsFor
     ;
 }

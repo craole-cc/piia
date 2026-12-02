@@ -41,16 +41,25 @@
     libraries = import paths.libraries {
       inherit inputs paths nixpkgs;
     };
-    inherit (libraries) mkArgs pkgsFor packagesFor;
-    forAllSystems = libraries.forAllSystems {};
+    inherit (libraries) mkArgs packagesFor;
+    build = libraries.forAllSystems {};
   in
-    paths.modules.integration
-    // {
-      lib = forAllSystems (system: mkArgs {inherit system;});
+    {
+      #~@ Code Quality
+      checks = build (system: {
+        default = self.packages.${system}.default;
+        formatter = (packagesFor {inherit system;}).checks;
+      });
+      formatter = build (system: self.packages.${system}.formatter);
 
-      packages = forAllSystems (
+      #~@ Functionality
+      lib = build (system: mkArgs {inherit system;});
+
+      #~@ Packages
+      overlays.default = final: prev: (packagesFor {pkgs = prev;}).pi.overlay final prev;
+      packages = build (
         system: let
-          packageSet = packagesFor (pkgsFor system);
+          packageSet = packagesFor {inherit system;};
           pi = packageSet.pi.package;
         in {
           inherit pi;
@@ -58,14 +67,8 @@
           default = pi;
         }
       );
-
-      overlays.default = final: prev: (packagesFor prev).pi.overlay final prev;
-
-      checks = forAllSystems (system: {
-        default = self.packages.${system}.default;
-        formatter = (packagesFor (pkgsFor system)).checks;
-      });
-
-      formatter = forAllSystems (system: self.packages.${system}.formatter);
-    };
+    }
+    //
+    #~@ Integration
+    paths.modules.integration;
 }

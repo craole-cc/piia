@@ -56,6 +56,19 @@ nix run github:craole-cc/pi -- --version
 An overlay (`overlays.default`) adds the same wrapped package as
 `pkgs.craole-pi`.
 
+## Inspect Skills In The REPL
+
+From the repository root, run `nix repl`, then load the flake and inspect its
+catalogue (replace the system if needed):
+
+```nix
+:lf .
+lib.x86_64-linux.skills.names
+lib.x86_64-linux.skills.contents.nix-style
+```
+
+Reading a skill may build its directory or fetch the pinned curated source.
+
 ## Options
 
 All under `programs.pi`:
