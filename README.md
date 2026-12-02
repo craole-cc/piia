@@ -20,8 +20,7 @@ follows the dotDots `lix` conventions.
   AGENTS.md into `~/.pi/agent`.
 - Mobile remote via the `remote-pi` package: declared in settings.json with a
   pinned version, optional relay override through `REMOTE_PI_RELAY`.
-- Next: the daemon supervisor as a systemd service, then the dotDots
-  migration.
+- Next: the dotDots migration.
 
 ## Quickstart
 
@@ -70,6 +69,22 @@ you want those files.
 
 `overlays.default` re-exports upstream Pi's overlay, so `pkgs.pi` is the
 unwrapped agent this distribution wraps.
+
+## Remote on a headless box
+
+`remote.enable` declares the package and Pi installs it on first launch. To
+drive your phone from an always-on machine:
+
+1. Enable `remote`, then launch Pi once and run `/remote-pi` to pair (the QR
+   appears in the terminal; scan it with the mobile app).
+2. On a headless host, allow the user service to outlive login:
+   `loginctl enable-linger $USER`.
+3. Let the extension install its own daemon: `/remote-pi install` writes the
+   `remote-pi-supervisord` user unit. Upstream owns that unit, including its
+   resolved paths, so the flake does not template it.
+
+Set `remote.relayUrl` to your own relay first if you would rather not use the
+community one.
 
 ## Inspect Skills In The REPL
 
