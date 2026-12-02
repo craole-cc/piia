@@ -1,9 +1,11 @@
 {
   inputs,
-  nixpkgs,
-}: let
-  core = import ./core.nix {inherit inputs nixpkgs;};
-  home = import ./home.nix {inherit inputs nixpkgs;};
+  paths,
+} @ args: let
+  nixpkgs = inputs.nixpkgs;
+  moduleArgs = args // {inherit nixpkgs;};
+  core = import ./core.nix moduleArgs;
+  home = import ./home.nix moduleArgs;
   withDefault = module: {
     pi = module;
     default = module;

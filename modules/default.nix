@@ -1,6 +1,10 @@
 {
   inputs,
-  nixpkgs,
+  paths ? {
+    modules = ./.;
+    libraries = ../libraries;
+  },
+  ...
 }: {
   default = {
     imports = [
@@ -8,5 +12,5 @@
       ./skills.nix
     ];
   };
-  integration = import ./integrations {inherit inputs nixpkgs;};
+  integration = import ./integrations {inherit inputs paths;};
 }

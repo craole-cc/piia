@@ -1,20 +1,25 @@
 {
-  lib ? (
-    if nixpkgs != null && nixpkgs ? lib
-    then nixpkgs.lib
-    else throw "libraries: provide lib or nixpkgs with a lib attribute"
-  ),
-  inputs ? null,
-  paths ? null,
-  nixpkgs ? null,
+  inputs,
+  paths,
+  lib,
   ...
 } @ passthru: let
-  inherit (lib.attrsets) optionalAttrs recursiveUpdate;
-  args = passthru // {inherit lib inputs paths nixpkgs;};
-  base = recursiveUpdate (import ./base.nix args) (
-    optionalAttrs
-    (inputs != null && paths != null && nixpkgs != null)
-    (import ./constructors.nix args)
-  );
+  inherit (lib.attrsets) recursiveUpdate;
+  inherit (lib.lists) foldl';
+
+  mergeLibraries = extensions:
+    foldl'
+    (acc: extension:
+      recursiveUpdate
+      acc
+      (extension (recursiveUpdate passthru {
+        inherit inputs paths;
+        lib = acc;
+      })))
+    lib
+    extensions;
 in
-  base
+  mergeLibraries [
+    (import ./base.nix)
+    (import ./constructors.nix)
+  ]

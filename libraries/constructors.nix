@@ -2,7 +2,6 @@
   lib,
   inputs,
   paths,
-  nixpkgs,
   ...
 }: let
   inherit (lib.attrsets) attrNames genAttrs mapAttrs recursiveUpdate;
@@ -18,7 +17,7 @@
   }:
     genAttrs systems;
 
-  pkgsFor = system: nixpkgs.legacyPackages.${system};
+  pkgsFor = system: inputs.nixpkgs.legacyPackages.${system};
 
   packagesFor = {
     system ? null,
@@ -54,7 +53,7 @@
 
   mkLix = argument:
     import paths.libraries {
-      inherit inputs paths nixpkgs;
+      inherit inputs paths;
       lib =
         if isString argument
         then (resolvePkgsOrSystem {system = argument;}).pkgs.lib

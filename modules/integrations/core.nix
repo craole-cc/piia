@@ -1,29 +1,24 @@
 {
   inputs,
   nixpkgs,
+  paths ? {
+    modules = ../default.nix;
+    libraries = ../../libraries;
+  },
 }:
 # NixOS and nix-darwin module. See home.nix for why injected module arguments
 # are closure values rather than values derived from `config` or `pkgs`.
 let
-  paths = {
-    modules = ../default.nix;
-    libraries = ../../libraries;
-  };
-
-  modules = import paths.modules {inherit inputs nixpkgs;};
+  modules = import paths.modules {inherit inputs;};
 
   lix = import paths.libraries {
-    inherit
-      inputs
-      paths
-      nixpkgs
-      ;
+    inherit inputs paths nixpkgs;
   };
-
+  input = inputs.pi;
   pi = {
-    input = inputs.pi;
-    overlay = inputs.pi.overlays.default;
-    packages = inputs.pi.packages;
+    inherit input;
+    overlay = input.overlays.default;
+    inherit (input) packages;
   };
 in
   {

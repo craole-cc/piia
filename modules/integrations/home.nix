@@ -1,25 +1,20 @@
 {
   inputs,
   nixpkgs,
+  paths ? {
+    modules = ../default.nix;
+    libraries = ../../libraries;
+  },
 }:
 # Home Manager module for the craole-cc Pi distribution. Injected module
 # arguments are closure values (flake inputs and plain paths), never derived
 # from `config` or from the module system's own `pkgs`: resolving `pkgs` merges
 # `_module.args`, so a contribution that needs `pkgs` would recurse.
 let
-  paths = {
-    modules = ../default.nix;
-    libraries = ../../libraries;
-  };
-
-  modules = import paths.modules {inherit inputs nixpkgs;};
+  modules = import paths.modules {inherit inputs;};
 
   lix = import paths.libraries {
-    inherit
-      inputs
-      paths
-      nixpkgs
-      ;
+    inherit inputs paths nixpkgs;
   };
 
   pi = {
@@ -28,11 +23,7 @@ let
     packages = inputs.pi.packages;
   };
 in
-  {
-    config,
-    pkgs,
-    ...
-  }: let
+  {config, ...}: let
     inherit (lix.attrsets.construction) nameValuePair optionalAttrs;
     inherit (lix.attrsets.transformation) mapAttrs';
     inherit (lix.modules.construction) mkIf mkMerge;

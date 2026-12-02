@@ -25,22 +25,27 @@
     };
   };
 
-  outputs = {
-    self,
-    nixCore,
-    ...
-  } @ inputs: let
-    nixpkgs = nixCore;
-    paths = {
-      modules = import ./modules {inherit inputs nixpkgs;};
-      skills = ./skills;
-      packages = ./packages;
-      libraries = ./libraries;
+  outputs = {self, ...} @ inputs: let
+    resolved = {
+      inputs =
+        inputs
+        // {
+          inherit (inputs) pi;
+          nixpkgs = inputs.nixCore;
+        };
+      paths = let
+        modules = ./modules;
+        skills = ./skills;
+        packages = ./packages;
+        libraries = ./libraries;
+      in {
+        modules = import modules resolved;
+        inherit skills packages libraries;
+      };
+      inherit (resolved.inputs.nixpkgs) lib;
     };
 
-    libraries = import paths.libraries {
-      inherit inputs paths nixpkgs;
-    };
+    libraries = import resolved.paths.libraries resolved;
     inherit (libraries) mkArgs packagesFor;
     build = libraries.forAllSystems {};
   in
@@ -70,5 +75,5 @@
     }
     //
     #~@ Integration
-    paths.modules.integration;
+    resolved.paths.modules.integration;
 }
