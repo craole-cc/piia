@@ -18,8 +18,10 @@ follows the dotDots `lix` conventions.
   skills (`gh-fix-ci`, `gh-address-comments`).
 - Home Manager module wiring settings, models, extensions, skills, and
   AGENTS.md into `~/.pi/agent`.
-- Next: mobile remote via the `remote-pi` package, then a relay override and
-  service modules.
+- Mobile remote via the `remote-pi` package: declared in settings.json with a
+  pinned version, optional relay override through `REMOTE_PI_RELAY`.
+- Next: the daemon supervisor as a systemd service, then the dotDots
+  migration.
 
 ## Quickstart
 
@@ -29,6 +31,10 @@ nix run github:craole-cc/pi -- --version
 
 ## Use in a system flake
 
+The flake exposes `homeModules`, `nixosModules`, and `darwinModules`, each
+with a `default` and a `pi` alias. Modules are self-contained: no special
+arguments are required from the consumer.
+
 ```nix
 {
   inputs.pi.url = "github:craole-cc/pi";
@@ -36,7 +42,7 @@ nix run github:craole-cc/pi -- --version
   outputs = { home-manager, pi, ... }: {
     homeConfigurations.me = home-manager.lib.homeManagerConfiguration {
       modules = [
-        pi.homeManagerModules.default
+        pi.homeModules.default
         {
           programs.pi = {
             enable = true;
@@ -44,7 +50,11 @@ nix run github:craole-cc/pi -- --version
               provider = "anthropic";
               model = "claude-sonnet-4-5";
             };
-            environment.credentialFiles = [ "$HOME/Private/pi.env" ];
+            remote = {
+              enable = true;
+              # Point at your own relay instead of the community one.
+              # relayUrl = "https://relay.example.com";
+            };
           };
         }
       ];
@@ -53,8 +63,13 @@ nix run github:craole-cc/pi -- --version
 }
 ```
 
-An overlay (`overlays.default`) adds the same wrapped package as
-`pkgs.craole-pi`.
+On NixOS, `imports = [ pi.nixosModules.default ];` ships the wrapped package
+in `environment.systemPackages`. The agent-directory wiring (settings, skills,
+extensions) belongs to the Home Manager module, so run Home Manager wherever
+you want those files.
+
+`overlays.default` re-exports upstream Pi's overlay, so `pkgs.pi` is the
+unwrapped agent this distribution wraps.
 
 ## Inspect Skills In The REPL
 
@@ -84,6 +99,9 @@ All under `programs.pi`:
 | `skills` | Skill directories linked into `skills/` |
 | `instructions` | AGENTS.md text; null writes nothing |
 | `models` | Custom providers rendered as models.json |
+| `remote.enable` | Declare `npm:remote-pi` in settings.json |
+| `remote.version` | Pinned remote-pi version; null floats |
+| `remote.relayUrl` | Exported as `REMOTE_PI_RELAY`; null keeps the community relay |
 | `environment.{packages,credentialFiles}` | PATH additions and dotenv sources |
 
 ## Safety notes
@@ -91,8 +109,8 @@ All under `programs.pi`:
 - Third-party Pi packages execute code inside the agent. Review before
   enabling; the catalog here is limited to skills you can read in this repo.
 - The default `remote-pi` relay is third-party infrastructure and can read
-  message content in transit. Plan to self-host the relay for anything
-  sensitive; that lands with the remote work.
+  message content in transit. The launcher exports `REMOTE_PI_RELAY` when
+  `remote.relayUrl` is set, so a self-hosted relay needs no per-user setup.
 - Credentials arrive as dotenv files at runtime. Values never enter the Nix
   store; only paths do.
 

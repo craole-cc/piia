@@ -76,8 +76,7 @@ in
 
     strings = recursiveUpdate strings {
       construction = {
-        inherit (trivial) optionalString;
-        inherit (strings) toJSON;
+        inherit (strings) optionalString toJSON;
       };
       transformation = {
         inherit (strings) escapeShellArg escapeShellArgs replaceStrings;

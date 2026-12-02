@@ -12,6 +12,7 @@
   inherit (lix.attrsets.aggregation) recursiveUpdate;
   inherit (lix.attrsets.construction) optionalAttrs;
   inherit (lix.lists.construction) optional;
+  inherit (lix.strings.construction) optionalString;
   inherit (lix.options.construction) mkEnableOption mkOption;
   inherit (lix.packages.access) makeBinPath;
   inherit (lix.strings.aggregation) concatStringsSep;
@@ -19,6 +20,13 @@
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
+
+  #> `remote-pi` is declared as a Pi package declaration; Pi installs and
+  #> reconciles it from settings.json at startup.
+  remotePackage =
+    if cfg.remote.version == null
+    then "npm:remote-pi"
+    else "npm:remote-pi@${cfg.remote.version}";
 
   settings = recursiveUpdate cfg.settings (
     optionalAttrs (cfg.defaults.provider != null) {
@@ -30,8 +38,12 @@
     // optionalAttrs (cfg.defaults.thinkingLevel != null) {
       defaultThinkingLevel = cfg.defaults.thinkingLevel;
     }
-    // optionalAttrs (cfg.packages != []) {
-      inherit (cfg) packages;
+    // optionalAttrs
+    (cfg.packages != [] || cfg.remote.enable)
+    {
+      packages =
+        cfg.packages
+        ++ optional cfg.remote.enable remotePackage;
     }
   );
 
@@ -52,8 +64,13 @@
     "--model ${escapeShellArg cfg.defaults.model}"
   );
 
+  relayExport = optionalString (cfg.remote.relayUrl != null) ''
+    export REMOTE_PI_RELAY=${escapeShellArg cfg.remote.relayUrl}
+  '';
+
   finalPackage = pkgs.writeShellScriptBin "pi" ''
     ${credentialPrologue}
+    ${relayExport}
     export PATH=${makeBinPath cfg.environment.packages}:$PATH
     exec ${cfg.package}/bin/pi ${cliFlags} "$@"
   '';
@@ -134,6 +151,29 @@ in {
       type = attrsOf (pkgs.formats.json {}).type;
       default = {};
       description = "Custom provider definitions rendered as models.json.";
+    };
+
+    remote = {
+      enable = mkEnableOption "Mobile remote access through the remote-pi package";
+
+      version = mkOption {
+        type = nullOr str;
+        default = "0.7.0";
+        description = ''
+          Pinned remote-pi version. Null floats to the latest release, which
+          trades reproducibility for automatic updates.
+        '';
+      };
+
+      relayUrl = mkOption {
+        type = nullOr str;
+        default = null;
+        description = ''
+          Relay URL in http(s):// form, exported as REMOTE_PI_RELAY so the
+          extension prefers it over the community relay. Self-host the relay
+          for anything sensitive: a relay operator can read routed plaintext.
+        '';
+      };
     };
 
     environment = {
