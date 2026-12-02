@@ -1,38 +1,57 @@
-{lib, inputs, paths, pkgsFor}: let
-  lixFor = pkgs: import paths.libraries {inherit (pkgs) lib;};
+{
+  lib,
+  inputs,
+  paths,
+  pkgsFor,
+}: let
+  inherit (lib.attrsets) recursiveUpdate;
+  inherit (lib.trivial) seq;
+
+  resolvePkgsOrSystem = {
+    system ? null,
+    pkgs ? null,
+  }:
+  #> Fail loudly if neither `system` nor `pkgs` was supplied.
+    if system == null && pkgs == null
+    then throw "mkArgs: at least one of `system` or `pkgs` must be non-null"
+    else let
+      pkgs' =
+        if pkgs != null
+        then pkgs
+        else pkgsFor system;
+      system' =
+        if system != null
+        then system
+        else pkgs'.stdenv.hostPlatform.system;
+    in {
+      pkgs = pkgs';
+      system = system';
+    };
+
+  mkLix = {
+    system ? null,
+    pkgs ? null,
+  }: let
+    resolved = resolvePkgsOrSystem {inherit system pkgs;};
+  in
+    import paths.libraries {inherit (resolved.pkgs) lib;};
 
   mkArgs = {
     system ? null,
     pkgs ? null,
+    extraArgs ? {},
     ...
-    #> Bind remaining caller arguments so custom passthrough fields are preserved.
-  } @ extraArgs: let
+  } @ args: let
     resolved =
-      #> Fail loudly if neither `system` nor `pkgs` was supplied.
-      if system == null && pkgs == null
-      then throw "mkArgs: at least one of `system` or `pkgs` must be non-null"
-      else let
-        pkgs' =
-          if pkgs != null
-          then pkgs
-          else pkgsFor system;
-        system' =
-          if system != null
-          then system
-          else pkgs'.stdenv.hostPlatform.system;
-      in {
-        pkgs = pkgs';
-        system = system';
-      };
-
-    lix = lixFor resolved.pkgs;
+      (resolvePkgsOrSystem {inherit system pkgs;})
+      // {args = recursiveUpdate args extraArgs;};
   in
-    lib.seq resolved.pkgs (
-      lib.recursiveUpdate {
-        inherit lix paths inputs;
+    seq resolved.pkgs (
+      recursiveUpdate {
+        inherit paths inputs;
         inherit (resolved) pkgs system;
+        lix = mkLix resolved.pkgs;
       }
-      extraArgs
+      resolved.args
     );
-
-in {inherit mkArgs;}
+in {inherit mkArgs mkLix;}

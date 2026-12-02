@@ -68,6 +68,6 @@
     formatter =
       forAllSystems (system: (pkgsFor system).nixfmt-tree);
 
-    # homeManagerModules.default = import ./integrations/home-manager.nix {inherit (inputs) pi;};
+    homeManagerModules.default = import ./modules/home.nix {inherit mkArgs;};
   };
 }
