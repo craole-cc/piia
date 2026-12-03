@@ -7,36 +7,23 @@
   ...
 }: let
   inherit (lix.sources.resolution) cleanSource;
-  inherit (lix.sources.packages) pkgOf;
+  inherit (lix.sources.packages) pkgsFrom;
 
-  # Resolve binaries properly using lix's pkgOf
-  alejandra = pkgOf {
+  # Resolve multiple packages from nixpkgs using pkgsFrom
+  formatterPkgs = pkgsFrom {
     inputs = inputs;
-    input = "nixpkgs";
-    target = "alejandra";
+    sources = {
+      alejandra = "nixpkgs";
+      rumdl = "nixpkgs";
+      treefmt = "nixpkgs";
+    };
     pkgs = pkgs;
     required = true;
   };
 
-  rumdl = pkgOf {
-    inputs = inputs;
-    input = "nixpkgs";
-    target = "rumdl";
-    pkgs = pkgs;
-    required = true;
-  };
-
-  treefmt = pkgOf {
-    inputs = inputs;
-    input = "nixpkgs";
-    target = "treefmt";
-    pkgs = pkgs;
-    required = true;
-  };
-
-  alejandraBin = alejandra.exe;
-  rumdlBin = rumdl.exe;
-  treefmtBin = treefmt.exe;
+  alejandraBin = formatterPkgs.records.alejandra.exe;
+  rumdlBin = formatterPkgs.records.rumdl.exe;
+  treefmtBin = formatterPkgs.records.treefmt.exe;
 
   config = pkgs.writeText "pi-treefmt.toml" ''
     [formatter.alejandra]
