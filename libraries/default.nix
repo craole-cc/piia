@@ -2,7 +2,7 @@
   inputs,
   paths,
   lib ? inputs.nixpkgs.lib or (throw "lib is required in from nixpkgs"),
-  lix ? inputs.lix.lix or (throw "lix is required from lix input"),
+  lix ? inputs.lix.lib or (throw "lix is required from lix input"),
   ...
 } @ passthru: let
   inherit (lib.attrsets) recursiveUpdate;
