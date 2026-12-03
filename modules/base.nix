@@ -21,6 +21,7 @@
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
+  inherit (lix.packages.sets) base;
 
   credential = let
     files = escapeShellArgs cfg.environment.credentialFiles;
@@ -110,7 +111,7 @@ in {
               - enable `piia`'s overlay so `pkgs.pi` exists, or
               - set `programs.pi.package` explicitly.
           '');
-      defaultText = "inputs.pi.packages.\${pkgs.stdenv.hostPlatform.system}.default, or pkgs.pi";
+      defaultText = "inputs.{piia,pi}.packages.\${system}.default, or pkgs.pi";
       description = "Upstream Pi package to wrap.";
     };
 
@@ -208,9 +209,15 @@ in {
     environment = {
       packages = mkOption {
         type = listOf package;
-        default = with pkgs; [ripgrep fd git];
-        defaultText = "with pkgs;[ ripgrep fd git ]";
+        default = base pkgs;
+        defaultText = "lix.packageSets.base pkgs";
         description = "CLI packages available on PATH for Pi and its extensions.";
+      };
+
+      extraPackages = mkOption {
+        type = listOf package;
+        default = [];
+        description = "Packages appended to `environment.packages` without replacing the default set.";
       };
 
       credentialFiles = mkOption {
@@ -259,7 +266,9 @@ in {
     finalPackage = pkgs.writeShellScriptBin "pi" ''
       ${credential.prologue}
       ${relayExport}
-      export PATH=${makeBinPath cfg.environment.packages}:$PATH
+      export PATH=${
+        makeBinPath (with cfg.environment; (packages ++ extraPackages))
+      }:$PATH
       exec ${mkPath cfg.package ["bin" "pi"]} ${cliFlags} "$@"
     '';
 

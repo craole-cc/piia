@@ -4,9 +4,11 @@
   paths,
   ...
 }: let
+  inherit (lib.attrsets) attrValues;
+  inherit (lib.lists) concatLists foldl' unique;
   inherit (lib.strings) makeBinPath;
   inherit (lib.meta) hiPrio;
-  inherit (lib.flakes.construction) mkArgs;
+  inherit (lib.flakes) mkArgs;
 
   pkgsFor = system: inputs.nixpkgs.legacyPackages.${system};
 
@@ -50,7 +52,7 @@
     prefer ? ["piia" "pi"],
   }: let
     candidate =
-      builtins.foldl'
+      foldl'
       (found: name:
         if found != null
         then found
@@ -75,6 +77,17 @@
       inherit (candidate) packages;
     };
 
+  packageSets = {
+    base = pkgs: with pkgs; [ripgrep fd git];
+    nix = pkgs: with pkgs; [alejandra treefmt deadnix statix nixfmt-rfc-style];
+    node = pkgs: with pkgs; [nodejs_22 nodePackages.pnpm];
+    remote = pkgs: with pkgs; [openssh mosh];
+    full = pkgs:
+      unique (concatLists (map (set: set pkgs) (
+        attrValues (removeAttrs packageSets ["full"])
+      )));
+  };
+
   packages = {
     inherit packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
     construction = {inherit hiPrio makeBinPath packagesFor pkgsFor;};
@@ -83,13 +96,15 @@
       ofPiInput = resolvePiInput;
       ofPkgsOrSystem = resolvePkgsOrSystem;
     };
+    sets = packageSets;
   };
 in {
   inherit
+    packages
+    packageSets
     packagesFor
     pkgsFor
     resolvePiInput
     resolvePkgsOrSystem
-    packages
     ;
 }
