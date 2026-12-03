@@ -15,22 +15,25 @@
   inherit (lix.generators.construction) toJSON;
   inherit (lix.lists.construction) optional;
   inherit (lix.options.construction) mkEnableOption mkOption;
-  inherit (lix.packages.access) makeBinPath;
+  inherit (lix.filesystem.construction) makeBinPath;
   inherit (lix.strings.aggregation) concatStringsSep;
   inherit (lix.strings.construction) optionalString;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
 
-  credential = {
+  credential = let
     files = escapeShellArgs cfg.environment.credentialFiles;
-    prefixes = escapeShellArg cfg.environment.credentialPrefixes;
-    prefixMap = concatStringsSep "|" (map credential.prefixes);
+    prefixes = concatStringsSep "|" (
+      map escapeShellArg cfg.environment.credentialPrefixes
+    );
+  in {
+    inherit files prefixes;
     prologue =
       if cfg.environment.credentialPrefixes == []
       then ''
         set -a
-        for pattern in ${credential.files}; do
+        for pattern in ${files}; do
           for candidate in $pattern; do
             [ -f "$candidate" ] && . "$candidate"
           done
@@ -38,7 +41,7 @@
         set +a
       ''
       else ''
-        for pattern in ${credential.files}; do
+        for pattern in ${files}; do
           for candidate in $pattern; do
             [ -f "$candidate" ] || continue
             while IFS='=' read -r key _value; do
@@ -46,7 +49,7 @@
                 ""|\#*) continue ;;
               esac
               case "''${key%%_*}" in
-                ${credential.prefixMap}) export "$key" ;;
+                ${prefixes}) export "$key" ;;
               esac
             done < "$candidate"
           done

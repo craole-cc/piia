@@ -1,10 +1,11 @@
 {
-  lib,
-  pkgs,
+  lix,
   paths,
-  src ? null,
+  pkgs,
+  src ? paths.src or null,
   ...
 }: let
+  inherit (lix.sources.resolution) cleanSource;
   config = pkgs.writeText "pi-treefmt.toml" ''
     [formatter.alejandra]
     command = "${pkgs.alejandra}/bin/alejandra"
@@ -21,7 +22,7 @@
   source =
     if src != null
     then src
-    else lib.cleanSource (dirOf paths.modules);
+    else cleanSource (dirOf paths.modules);
 in {
   formatter = pkgs.writeShellScriptBin "pi-format" ''
     exec ${pkgs.treefmt}/bin/treefmt --tree-root-file flake.nix --config-file ${config} "$@"

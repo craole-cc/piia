@@ -22,6 +22,7 @@
   packagesFor = {
     system ? null,
     pkgs ? null,
+    ...
   } @ args:
     import paths.packages (mkArgs args);
 
@@ -153,6 +154,7 @@ in {
     mkLix
     packagesFor
     pkgsFor
+    resolvePiInput
     resolvePkgsOrSystem
     flakes
     packages

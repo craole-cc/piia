@@ -1,5 +1,5 @@
 {lib, ...}: let
-  inherit (lib.strings) concatStringsSep readFile;
+  inherit (lib.strings) concatStringsSep readFile makeBinPath;
   inherit (lib.lists) toList;
   inherit (lib.trivial) pathExists;
 
@@ -13,7 +13,7 @@ in {
       inherit readFile;
     };
     construction = {
-      inherit mkPath;
+      inherit makeBinPath mkPath;
     };
     predicates = {
       inherit pathExists;

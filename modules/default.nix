@@ -15,6 +15,8 @@ args: let
     };
 
   lix = import paths.libraries {inherit inputs lib paths;};
+  inherit (lix.packages.resolution) ofPiInput;
+  inherit (lix.attrsets.construction) optionalAttrs;
 
   #? Prefer `inputs.piia`, then `inputs.pi`. `null` means the consumer
   #? is expected to enable the overlay (`pkgs.pi`) or set
@@ -22,12 +24,12 @@ args: let
   pi =
     if args ? pi && args.pi != null
     then args.pi
-    else lix.packages.resolution.pi {inherit inputs;};
+    else ofPiInput {inherit inputs;};
 
   _module.args = removeAttrs (
     args
     // {inherit inputs paths lix;}
-    // lix.optionalAttrs (pi != null) {inherit pi;}
+    // optionalAttrs (pi != null) {inherit pi;}
   ) ["lib"];
 
   imports = [(import paths.modules {inherit inputs;}).default];

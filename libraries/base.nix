@@ -2,7 +2,19 @@
 # Namespaced lib subset for this flake, mirroring the dotDots conventions.
 # Build it once per evaluation from a plain lib and pass it as `lix`.
 let
-  inherit (lib) attrsets modules lists options strings filesystem types trivial generators packages;
+  inherit
+    (lib)
+    attrsets
+    filesystem
+    generators
+    lists
+    modules
+    options
+    sources
+    strings
+    trivial
+    types
+    ;
   inherit (attrsets) recursiveUpdate;
 in
   recursiveUpdate lib {
@@ -54,15 +66,6 @@ in
       };
     };
 
-    packages = recursiveUpdate packages {
-      construction = {
-        inherit (lib) hiPrio;
-      };
-      access = {
-        inherit (lib) makeBinPath;
-      };
-    };
-
     strings = recursiveUpdate strings {
       construction = {
         inherit (strings) optionalString toJSON;
@@ -79,6 +82,10 @@ in
       predicates = {
         inherit (strings) hasPrefix hasSuffix;
       };
+    };
+
+    sources = recursiveUpdate sources {
+      resolution = {inherit (sources) cleanSource;};
     };
 
     filesystem = recursiveUpdate filesystem {
