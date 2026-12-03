@@ -94,7 +94,7 @@ in
 
     filesystem = recursiveUpdate filesystem {
       access = {
-        inherit (filesystem) readDir readFile;
+        inherit (filesystem) readDir ;
       };
       predicates = {
         inherit (filesystem) pathExists;

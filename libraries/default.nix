@@ -21,5 +21,6 @@
 in
   mergeLibraries [
     (import ./base.nix)
+    (import ./filesystem.nix)
     (import ./constructors.nix)
   ]

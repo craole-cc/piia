@@ -1,5 +1,6 @@
 {
   lix,
+  paths,
   pkgs,
   ...
 }: let
@@ -24,7 +25,7 @@
     map (name: nameValuePair name (openaiSource + "/skills/.curated/${name}")) curatedNames
   );
 
-  entries = readDir ../skills;
+  entries = readDir paths.skills;
   localFiles = filter (file: entries.${file} == "regular" && hasSuffix ".md" file) (
     attrNames entries
   );
@@ -35,7 +36,7 @@
         nameValuePair (stemOf file) (
           pkgs.runCommandLocal "skill-${stemOf file}" {} ''
             mkdir -p "$out"
-            cp ${../skills + "/${file}"} "$out/SKILL.md"
+            cp ${paths.skills + "/${file}"} "$out/SKILL.md"
           ''
         )
     )

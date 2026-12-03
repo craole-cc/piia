@@ -28,6 +28,7 @@
       inherit
         pkgs
         lix
+        paths
         pi
         system
         ;
