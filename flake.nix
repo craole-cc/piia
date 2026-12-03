@@ -23,7 +23,11 @@
       type = "github";
       # inputs.nixpkgs.follows = "nixCore";
     };
-    dots.url = "path:/home/craole/.dots";
+    lix = {
+      repo = "lix";
+      owner = "craole-cc";
+      type = "github";
+    };
 
     # openai-codex = {
     #   repo = "codex";
