@@ -39,7 +39,7 @@ args: let
   modules = {
     integration = import ./integration resolvedArgs;
     default.imports = [
-      ./core.nix
+      ./base.nix
       ./skills.nix
     ];
   };
