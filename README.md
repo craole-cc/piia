@@ -1,4 +1,4 @@
-# craole-cc/pi
+# Pi AI (piia)
 
 Pi coding agent distribution: one flake that wraps upstream Pi with a
 declarative harness, a curated skills catalog, and (in progress) mobile remote
@@ -25,7 +25,7 @@ follows the dotDots `lix` conventions.
 ## Quickstart
 
 ```bash
-nix run github:craole-cc/pi -- --version
+nix run github:craole-cc/piia -- --version
 ```
 
 ## Use in a system flake
@@ -36,7 +36,7 @@ arguments are required from the consumer.
 
 ```nix
 {
-  inputs.pi.url = "github:craole-cc/pi";
+  inputs.pi.url = "github:craole-cc/piia";
 
   outputs = { home-manager, pi, ... }: {
     homeConfigurations.me = home-manager.lib.homeManagerConfiguration {

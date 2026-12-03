@@ -1,5 +1,5 @@
 {
-  description = "Pi coding agent distribution: harness, skills, and mobile remote access";
+description = "PiiA: Pi coding agent distribution with harness, skills, and mobile remote access";
 
   inputs = {
     nixCore.url = "github:NixOS/nixpkgs/nixpkgs-unstable";

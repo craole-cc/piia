@@ -15,14 +15,11 @@
   inherit (lix.options.construction) mkEnableOption mkOption;
   inherit (lix.packages.access) makeBinPath;
   inherit (lix.strings.aggregation) concatStringsSep;
-  inherit (lix.strings.construction) toJSON;
+  inherit (lix.generators.construction) toJSON;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
 
-  #> `pi` is injected via `_module.args` when this module is evaluated
-  #> through `lib.mkArgs` or `packages/pi.nix`. When imported directly by a
-  #> consumer, it may be absent; fall back to the overlay-provided `pkgs.pi`.
   piInput = moduleArgs.pi or null;
   defaultPackage =
     if piInput != null
@@ -57,10 +54,6 @@
     }
   );
 
-  #> `set -a` exports every variable in the sourced files. When
-  #> `environment.credentialPrefixes` is non-empty, only variables matching
-  #> those prefixes are exported; everything else is sourced in a subshell
-  #> so it never reaches the Pi process.
   credentialPrologue =
     if cfg.environment.credentialPrefixes == []
     then ''
@@ -72,11 +65,7 @@
       done
       set +a
     ''
-    else let
-      prefixTest = concatStringsSep " " (
-        map (prefix: ''"''${var%%_*}" = ${escapeShellArg prefix}'') cfg.environment.credentialPrefixes
-      );
-    in ''
+    else ''
       for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
         for candidate in $pattern; do
           [ -f "$candidate" ] || continue

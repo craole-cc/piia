@@ -19,21 +19,12 @@
   #> `input` is the flake input itself; its packages are keyed by system.
   pi = {
     inherit input;
+    inherit (input) packages;
     overlay = input.overlays.default;
-    packages = input.packages;
   };
 
   specialArgs =
-    recursiveUpdate {
-      inherit
-        pkgs
-        lix
-        paths
-        pi
-        system
-        ;
-    }
-    extraArgs;
+    recursiveUpdate {inherit pkgs lix paths pi system;} extraArgs;
 
   evaluated = let
     eval = evalModules {
