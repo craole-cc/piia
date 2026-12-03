@@ -4,8 +4,8 @@
   paths,
   ...
 }: let
-  inherit (lib.attrsets) attrNames genAttrs mapAttrs recursiveUpdate;
-  inherit (lib.strings) isAttrs isString readFile;
+  inherit (lib.attrsets) genAttrs recursiveUpdate;
+  inherit (lib.strings) isAttrs isString;
   inherit (lib.trivial) seq;
 
   forAllSystems = {
@@ -24,11 +24,6 @@
     pkgs ? null,
   } @ args:
     import paths.packages (mkArgs args);
-
-  skillsFor = catalogue: {
-    names = attrNames catalogue;
-    contents = mapAttrs (_name: directory: readFile "${directory}/SKILL.md") catalogue;
-  };
 
   resolvePkgsOrSystem = {
     system ? null,
@@ -85,18 +80,14 @@
         inherit paths inputs;
         inherit (resolved) pkgs system;
         lix = mkLix {inherit (resolved) pkgs system;};
-        skills = skillsFor (packagesFor {inherit (resolved) pkgs;}).pi.config.skills;
+        skills =
+          lib.skills.catalogue.skillsFor
+          (packagesFor {inherit (resolved) pkgs;}).pi.config.skills;
       }
       resolved.args
     );
 in {
-  inherit
-    forAllSystems
-    mkArgs
-    mkLix
-    packagesFor
-    pkgsFor
-    resolvePkgsOrSystem
-    skillsFor
-    ;
+  inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePkgsOrSystem;
+  flakes = {inherit mkArgs mkLix packagesFor pkgsFor forAllSystems resolvePkgsOrSystem;};
+  packages = {construction = {inherit pkgsFor packagesFor resolvePkgsOrSystem mkArgs;};};
 }
