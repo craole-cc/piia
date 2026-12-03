@@ -2,9 +2,8 @@
   config,
   lix,
   pkgs,
-  pi,
   ...
-}: let
+} @ moduleArgs: let
   dom = "programs";
   mod = "pi";
   cfg = config.${dom}.${mod};
@@ -21,8 +20,19 @@
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
 
-  #> `remote-pi` is declared as a Pi package declaration; Pi installs and
-  #> reconciles it from settings.json at startup.
+  #> `pi` is injected via `_module.args` when this module is evaluated
+  #> through `lib.mkArgs` or `packages/pi.nix`. When imported directly by a
+  #> consumer, it may be absent; fall back to the overlay-provided `pkgs.pi`.
+  piInput = moduleArgs.pi or null;
+  defaultPackage =
+    if piInput != null
+    then piInput.packages.${pkgs.stdenv.hostPlatform.system}.default
+    else
+      pkgs.pi or (throw ''
+        programs.pi.package is not set and `pkgs.pi` is unavailable.
+        Either enable the flake overlay or set `programs.pi.package` explicitly.
+      '');
+
   remotePackage =
     if cfg.remote.version == null
     then "npm:remote-pi"
@@ -47,15 +57,40 @@
     }
   );
 
-  credentialPrologue = ''
-    set -a
-    for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
-      for candidate in $pattern; do
-        [ -f "$candidate" ] && . "$candidate"
+  #> `set -a` exports every variable in the sourced files. When
+  #> `environment.credentialPrefixes` is non-empty, only variables matching
+  #> those prefixes are exported; everything else is sourced in a subshell
+  #> so it never reaches the Pi process.
+  credentialPrologue =
+    if cfg.environment.credentialPrefixes == []
+    then ''
+      set -a
+      for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
+        for candidate in $pattern; do
+          [ -f "$candidate" ] && . "$candidate"
+        done
       done
-    done
-    set +a
-  '';
+      set +a
+    ''
+    else let
+      prefixTest = concatStringsSep " " (
+        map (prefix: ''"''${var%%_*}" = ${escapeShellArg prefix}'') cfg.environment.credentialPrefixes
+      );
+    in ''
+      for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
+        for candidate in $pattern; do
+          [ -f "$candidate" ] || continue
+          while IFS='=' read -r key _value; do
+            case "$key" in
+              ""|\#*) continue ;;
+            esac
+            case "''${key%%_*}" in
+              ${concatStringsSep "|" (map escapeShellArg cfg.environment.credentialPrefixes)}) export "$key" ;;
+            esac
+          done < "$candidate"
+        done
+      done
+    '';
 
   cliFlags = concatStringsSep " " (
     optional (cfg.defaults.provider != null)
@@ -80,8 +115,8 @@ in {
 
     package = mkOption {
       type = package;
-      default = pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      defaultText = "inputs.pi.packages.\${pkgs.stdenv.hostPlatform.system}.default";
+      default = defaultPackage;
+      defaultText = "inputs.pi.packages.\${pkgs.stdenv.hostPlatform.system}.default, or pkgs.pi";
       description = "Upstream Pi package to wrap.";
     };
 
@@ -198,6 +233,17 @@ in {
           Ordered dotenv paths or glob patterns sourced before Pi starts.
           Later files override earlier values; glob matches expand in shell
           order and missing files are skipped.
+        '';
+      };
+
+      credentialPrefixes = mkOption {
+        type = listOf str;
+        default = [];
+        example = ["ANTHROPIC" "OPENAI" "PI"];
+        description = ''
+          When non-empty, only variables whose name starts with one of these
+          prefixes (up to the first underscore) are exported. Defaults to
+          exporting every variable, matching `set -a` semantics.
         '';
       };
     };

@@ -1,6 +1,8 @@
 {
+  lib,
   pkgs,
-  inputs,
+  paths,
+  src ? null,
   ...
 }: let
   config = pkgs.writeText "pi-treefmt.toml" ''
@@ -13,12 +15,19 @@
     options = ["fmt"]
     includes = ["*.md"]
   '';
+
+  #? `src` defaults to the flake source tree. `paths.modules` lives at
+  #? `<root>/modules`, so the parent is the repo root.
+  source =
+    if src != null
+    then src
+    else lib.cleanSource (dirOf paths.modules);
 in {
   formatter = pkgs.writeShellScriptBin "pi-format" ''
     exec ${pkgs.treefmt}/bin/treefmt --tree-root-file flake.nix --config-file ${config} "$@"
   '';
   checks = pkgs.runCommand "pi-format-check" {} ''
-    cp -R ${inputs.self} source
+    cp -R ${source} source
     chmod -R u+w source
     ${pkgs.treefmt}/bin/treefmt --tree-root "$PWD/source" --config-file ${config} --ci
     touch "$out"
