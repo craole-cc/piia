@@ -130,33 +130,16 @@
     systems = {
       forAll = forAllSystems;
     };
-    libraries = {
-      inherit mkLix;
-    };
-    packages = recursiveUpdate packages {
-      inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
+    construction = {
+      inherit mkArgs mkLix;
     };
   };
 
-  packages = {
-    inherit mkArgs packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
-    construction = {inherit mkArgs packagesFor pkgsFor;};
-    resolution = {
-      inherit resolvePiInput resolvePkgsOrSystem;
-      ofPiInput = resolvePiInput;
-      ofPkgsOrSystem = resolvePkgsOrSystem;
-    };
-  };
 in {
   inherit
+    flakes
     forAllSystems
     mkArgs
     mkLix
-    packagesFor
-    pkgsFor
-    resolvePiInput
-    resolvePkgsOrSystem
-    flakes
-    packages
     ;
 }

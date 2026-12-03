@@ -24,4 +24,5 @@ in
     (import ./filesystem.nix)
     (import ./components.nix)
     (import ./constructors.nix)
+    (import ./packages.nix)
   ]

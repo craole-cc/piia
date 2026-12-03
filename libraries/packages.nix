@@ -4,19 +4,9 @@
   paths,
   ...
 }: let
-  inherit (lib.attrsets) genAttrs recursiveUpdate;
-  inherit (lib.strings) isAttrs isString makeBinPath;
-  inherit (lib.trivial) seq;
+  inherit (lib.strings) makeBinPath;
   inherit (lib.meta) hiPrio;
-
-  forAllSystems = {
-    systems ? [
-      "aarch64-darwin"
-      "aarch64-linux"
-      "x86_64-linux"
-    ],
-  }:
-    genAttrs systems;
+  inherit (lib.flakes.construction) mkArgs;
 
   pkgsFor = system: inputs.nixpkgs.legacyPackages.${system};
 
@@ -46,47 +36,6 @@
       pkgs = pkgs';
       system = system';
     };
-
-  mkLix = argument:
-    import paths.libraries {
-      inherit inputs paths;
-      lib =
-        if isString argument
-        then (resolvePkgsOrSystem {system = argument;}).pkgs.lib
-        else if isAttrs argument && argument ? lib
-        then argument.lib
-        else if isAttrs argument && (argument ? system || argument ? pkgs)
-        then
-          (resolvePkgsOrSystem {
-            system = argument.system or null;
-            pkgs = argument.pkgs or null;
-          }).pkgs.lib
-        else argument;
-    };
-
-  mkArgs = {
-    system ? null,
-    pkgs ? null,
-    extraArgs ? {},
-    ...
-  } @ args: let
-    resolved =
-      (resolvePkgsOrSystem {inherit system pkgs;})
-      // {
-        args = recursiveUpdate args extraArgs;
-      };
-  in
-    seq resolved.pkgs (
-      recursiveUpdate {
-        inherit paths inputs;
-        inherit (resolved) pkgs system;
-        lix = mkLix {inherit (resolved) pkgs system;};
-        skills =
-          lib.collections.skills.for
-          (packagesFor {inherit (resolved) pkgs;}).pi.config.skills;
-      }
-      resolved.args
-    );
 
   #> Resolve the upstream Pi flake input from `inputs`. Prefers `piia`
   #> over `pi` so consumers can name the input either way, or keep both
@@ -125,25 +74,9 @@
       inherit (candidate) packages;
     };
 
-  flakes = {
-    inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
-    systems = {
-      forAll = forAllSystems;
-    };
-    libraries = {
-      inherit mkLix;
-    };
-    packages = recursiveUpdate packages {
-      construction = {
-        inherit (lib) hiPrio;
-      };
-      inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
-    };
-  };
-
   packages = {
-    inherit mkArgs packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
-    construction = {inherit hiPrio makeBinPath mkArgs packagesFor pkgsFor;};
+    inherit packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
+    construction = {inherit hiPrio makeBinPath packagesFor pkgsFor;};
     resolution = {
       inherit resolvePiInput resolvePkgsOrSystem;
       ofPiInput = resolvePiInput;
@@ -152,14 +85,10 @@
   };
 in {
   inherit
-    forAllSystems
-    mkArgs
-    mkLix
     packagesFor
     pkgsFor
     resolvePiInput
     resolvePkgsOrSystem
-    flakes
     packages
     ;
 }
