@@ -134,7 +134,6 @@
       inherit mkArgs mkLix;
     };
   };
-
 in {
   inherit
     flakes

@@ -13,6 +13,7 @@
   packagesFor = {
     system ? null,
     pkgs ? null,
+    ...
   } @ args:
     import paths.packages (mkArgs args);
 

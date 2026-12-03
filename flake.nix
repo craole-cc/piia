@@ -73,11 +73,7 @@
       #~@ Code Quality
       checks = build (system: {
         default = self.packages.${system}.default;
-        formatter =
-          (packagesFor {
-            inherit system;
-            inherit (resolved.paths) src;
-          }).checks;
+        formatter = (packagesFor {inherit system;}).checks;
       });
       formatter = build (system: self.packages.${system}.formatter);
 
