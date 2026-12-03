@@ -81,13 +81,28 @@
         inherit (resolved) pkgs system;
         lix = mkLix {inherit (resolved) pkgs system;};
         skills =
-          lib.skills.catalogue.skillsFor
+          lib.collections.skills.for
           (packagesFor {inherit (resolved) pkgs;}).pi.config.skills;
       }
       resolved.args
     );
 in {
   inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePkgsOrSystem;
-  flakes = {inherit mkArgs mkLix packagesFor pkgsFor forAllSystems resolvePkgsOrSystem;};
-  packages = {construction = {inherit pkgsFor packagesFor resolvePkgsOrSystem mkArgs;};};
+  flakes = {
+    inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePkgsOrSystem;
+    systems = {
+      forAll = forAllSystems;
+    };
+    libraries = {
+      inherit mkLix;
+    };
+    packages = {
+      inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
+    };
+  };
+  packages = {
+    inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
+    construction = {inherit mkArgs packagesFor pkgsFor;};
+    resolution = {inherit resolvePkgsOrSystem;};
+  };
 }
