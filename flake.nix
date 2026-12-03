@@ -30,13 +30,13 @@
     #   type = "github";
     #   inputs.nixpkgs.follows = "nixPackages";
     # };
-    codex-plugins = {
+    openaiPlugins = {
       repo = "plugins";
       owner = "openai";
       type = "github";
       flake = false;
     };
-    codex-skills = {
+    openaiSkills = {
       repo = "skills";
       owner = "openai";
       type = "github";

@@ -58,10 +58,16 @@
       '';
   };
 
-  remotePackage =
-    if cfg.remote.version == null
-    then "npm:remote-pi"
-    else "npm:remote-pi@${cfg.remote.version}";
+  pin = name: version:
+    if version == null
+    then name
+    else "${name}@${version}";
+
+  pluginPackages =
+    optional cfg.plugins.remote.enable
+    (pin "npm:remote-pi" cfg.plugins.remote.version)
+    ++ optional cfg.plugins.durable.enable
+    (pin "npm:@harrarz/pi-durable-harness" cfg.plugins.durable.version);
 
   settings = recursiveUpdate cfg.settings (
     optionalAttrs (cfg.defaults.provider != null) {
@@ -74,11 +80,17 @@
       defaultThinkingLevel = cfg.defaults.thinkingLevel;
     }
     // optionalAttrs
-    (cfg.packages != [] || cfg.remote.enable)
+    (cfg.packages != [] || pluginPackages != [])
     {
       packages =
+        map (
+          name:
+            if cfg.plugins.extra ? ${name}
+            then pin name cfg.plugins.extra.${name}
+            else name
+        )
         cfg.packages
-        ++ optional cfg.remote.enable remotePackage;
+        ++ pluginPackages;
     }
   );
 
@@ -89,8 +101,8 @@
     "--model ${escapeShellArg cfg.defaults.model}"
   );
 
-  relayExport = optionalString (cfg.remote.relayUrl != null) ''
-    export REMOTE_PI_RELAY=${escapeShellArg cfg.remote.relayUrl}
+  relayExport = optionalString (cfg.plugins.remote.relayUrl != null) ''
+    export REMOTE_PI_RELAY=${escapeShellArg cfg.plugins.remote.relayUrl}
   '';
 in {
   options.${dom}.${mod} = {
@@ -153,10 +165,59 @@ in {
       type = listOf str;
       default = [];
       description = ''
-        Pi package declarations written into settings.json, for example
-        `npm:remote-pi@0.7.0`. Pi installs and reconciles these at startup
-        and on `/reload`; a failed install warns and is retried later.
+        Raw Pi package declarations written into settings.json, for example
+        `npm:remote-pi@0.7.0`. Unpinned entries may be matched by
+        `plugins.extra`; first-class plugins are toggled under `plugins`.
       '';
+    };
+
+    plugins = {
+      remote = {
+        enable = mkEnableOption "remote-pi mobile access through the community relay";
+
+        version = mkOption {
+          type = nullOr str;
+          default = "0.7.0";
+          description = ''
+            Pinned remote-pi version. Null floats to the latest release, which
+            trades reproducibility for automatic updates.
+          '';
+        };
+
+        relayUrl = mkOption {
+          type = nullOr str;
+          default = null;
+          description = ''
+            Relay URL in http(s):// form, exported as REMOTE_PI_RELAY so the
+            extension prefers it over the community relay. Self-host the relay
+            for anything sensitive: a relay operator can read routed plaintext.
+          '';
+        };
+      };
+
+      durable = {
+        enable = mkEnableOption "pi-durable-harness crash recovery";
+
+        version = mkOption {
+          type = nullOr str;
+          default = "0.1.0";
+          description = ''
+            Pinned pi-durable-harness version. Null floats to the latest
+            release, which trades reproducibility for automatic updates.
+          '';
+        };
+      };
+
+      extra = mkOption {
+        type = attrsOf str;
+        default = {};
+        example = {"some-plugin" = "1.2.3";};
+        description = ''
+          Ad-hoc package pins by name, applied to matching entries in
+          `programs.pi.packages`. Entries absent from this map are written
+          verbatim.
+        '';
+      };
     };
 
     extensions = mkOption {
@@ -181,29 +242,6 @@ in {
       type = attrsOf (pkgs.formats.json {}).type;
       default = {};
       description = "Custom provider definitions rendered as models.json.";
-    };
-
-    remote = {
-      enable = mkEnableOption "Mobile remote access through the remote-pi package";
-
-      version = mkOption {
-        type = nullOr str;
-        default = "0.7.0";
-        description = ''
-          Pinned remote-pi version. Null floats to the latest release, which
-          trades reproducibility for automatic updates.
-        '';
-      };
-
-      relayUrl = mkOption {
-        type = nullOr str;
-        default = null;
-        description = ''
-          Relay URL in http(s):// form, exported as REMOTE_PI_RELAY so the
-          extension prefers it over the community relay. Self-host the relay
-          for anything sensitive: a relay operator can read routed plaintext.
-        '';
-      };
     };
 
     environment = {
