@@ -98,7 +98,7 @@ in {
     package = mkOption {
       type = package;
       default = let
-        input = moduleArgs.${mod} or null;
+        input = moduleArgs.${mod}.input or null;
       in
         if input != null
         then input.packages.${system}.default

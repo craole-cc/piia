@@ -23,7 +23,7 @@
   args =
     recursiveUpdate
     {inherit pkgs lix paths system;}
-    (optionalAttrs (pin != null) {pi = pin;})
+    (optionalAttrs (pin != null) {pi = {input = pin;};})
     // extraArgs;
 
   evaluated = let
