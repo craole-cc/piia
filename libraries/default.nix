@@ -2,6 +2,7 @@
   inputs,
   paths,
   lib ? inputs.nixpkgs.lib or (throw "lib is required in from nixpkgs"),
+  lix ? inputs.dots.lix or (throw "lix is required from dots input"),
   ...
 } @ passthru: let
   inherit (lib.attrsets) recursiveUpdate;
@@ -16,7 +17,7 @@
         inherit inputs paths;
         lib = acc;
       })))
-    lib
+    lix
     extensions;
 in
   mergeLibraries [

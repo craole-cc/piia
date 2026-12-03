@@ -23,6 +23,7 @@
       type = "github";
       # inputs.nixpkgs.follows = "nixCore";
     };
+    dots.url = "path:/home/craole/.dots";
 
     # openai-codex = {
     #   repo = "codex";
