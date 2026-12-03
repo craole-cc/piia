@@ -4,9 +4,9 @@
   paths,
   ...
 }: let
-  inherit (lib.attrsets) attrValues;
+  inherit (lib.attrsets) attrValues isDerivation;
   inherit (lib.lists) concatLists foldl' unique;
-  inherit (lib.strings) makeBinPath;
+  inherit (lib.strings) makeBinPath hasPrefix;
   inherit (lib.meta) hiPrio;
   inherit (lib.flakes) mkArgs;
 
@@ -77,6 +77,20 @@
       inherit (candidate) packages;
     };
 
+  #> Resolve a Pi package spec to the string Pi reads from settings.json.
+  #> A spec is a derivation (built by Nix) or a raw string.
+  specSource = spec:
+    if isDerivation spec
+    then toString spec
+    else spec;
+
+  #> Local sources are paths that Pi reads in place. Everything else
+  #> (`npm:`, `git:`, URLs) is fetched by Pi at runtime, outside the lockfile.
+  isLocalSource = source:
+    hasPrefix "/" source || hasPrefix "./" source || hasPrefix "../" source;
+
+  isRuntimeSpec = spec: !(isLocalSource (specSource spec));
+
   packageSets = {
     base = pkgs: with pkgs; [ripgrep fd git];
     nix = pkgs: with pkgs; [alejandra treefmt deadnix statix nixfmt-rfc-style];
@@ -87,24 +101,17 @@
         attrValues (removeAttrs packageSets ["full"])
       )));
   };
-
+in {
+  inherit packageSets packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
   packages = {
-    inherit packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
+    inherit packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem specSource;
     construction = {inherit hiPrio makeBinPath packagesFor pkgsFor;};
+    predicates = {inherit isLocalSource isRuntimeSpec;};
     resolution = {
-      inherit resolvePiInput resolvePkgsOrSystem;
+      inherit resolvePiInput resolvePkgsOrSystem specSource;
       ofPiInput = resolvePiInput;
       ofPkgsOrSystem = resolvePkgsOrSystem;
     };
     sets = packageSets;
   };
-in {
-  inherit
-    packages
-    packageSets
-    packagesFor
-    pkgsFor
-    resolvePiInput
-    resolvePkgsOrSystem
-    ;
 }

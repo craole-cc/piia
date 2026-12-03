@@ -2,6 +2,7 @@
   config,
   lix,
   pkgs,
+  paths,
   system ? pkgs.stdenv.hostPlatform.system,
   ...
 } @ moduleArgs: let
@@ -11,17 +12,21 @@
 
   inherit (lix.attrsets.aggregation) recursiveUpdate;
   inherit (lix.attrsets.construction) optionalAttrs;
+  inherit (lix.filesystem.construction) makeBinPath;
   inherit (lix.filesystem.construction) mkPath;
   inherit (lix.generators.construction) toJSON;
   inherit (lix.lists.construction) optional;
+  inherit (lix.lists.transformation) filter;
   inherit (lix.options.construction) mkEnableOption mkOption;
-  inherit (lix.filesystem.construction) makeBinPath;
+  inherit (lix.packages.predicates) isRuntimeSpec;
+  inherit (lix.packages.resolution) specSource;
+  inherit (lix.packages.sets) base;
   inherit (lix.strings.aggregation) concatStringsSep;
   inherit (lix.strings.construction) optionalString;
+  inherit (lix.strings.predicates) isString;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
-  inherit (lix.types.combinators) attrsOf enum listOf nullOr;
+  inherit (lix.types.combinators) attrsOf enum listOf nullOr oneOf;
   inherit (lix.types.primitives) package path str;
-  inherit (lix.packages.sets) base;
 
   credential = let
     files = escapeShellArgs cfg.environment.credentialFiles;
@@ -63,13 +68,36 @@
     then name
     else "${name}@${version}";
 
-  pluginPackages =
-    optional cfg.plugins.remote.enable
-    (pin "npm:remote-pi" cfg.plugins.remote.version)
-    ++ optional cfg.plugins.durable.enable
-    (pin "npm:@harrarz/pi-durable-harness" cfg.plugins.durable.version);
+  #> Nix-built plugins: each file under `packages/plugins/` is one entry.
+  #? Imported directly rather than through `packagesFor`: that route also
+  #? evaluates `pi.nix`, which needs a Pi input this module does not.
+  built = (import (paths.packages + "/plugins") {inherit lix pkgs;}).plugins;
 
-  settings = recursiveUpdate cfg.settings (
+  pluginPackages =
+    optional cfg.plugins.remote.enable cfg.plugins.remote.package
+    ++ optional cfg.plugins.durable.enable cfg.plugins.durable.package;
+
+  #> `extra` pins apply to raw strings only; derivations resolve to store paths.
+  resolveSpec = spec:
+    if isString spec && cfg.plugins.extra ? ${spec}
+    then pin spec cfg.plugins.extra.${spec}
+    else specSource spec;
+
+  #> Pi fetches `npm:`, `git:` and URL specs at runtime, outside the lockfile.
+  #> Refuse them at evaluation time unless the host opts in.
+  runtime = filter isRuntimeSpec cfg.packages;
+  guard = value:
+    if cfg.plugins.runtime.allow || runtime == []
+    then value
+    else
+      throw ''
+        programs.pi.packages contains specs that Pi would install at runtime:
+          ${concatStringsSep ", " (map specSource runtime)}
+        Package them under packages/plugins/, pass a derivation, or set
+        programs.pi.plugins.runtime.allow = true.
+      '';
+
+  settings = guard (recursiveUpdate cfg.settings (
     optionalAttrs (cfg.defaults.provider != null) {
       defaultProvider = cfg.defaults.provider;
     }
@@ -92,7 +120,15 @@
         cfg.packages
         ++ pluginPackages;
     }
-  );
+    // optionalAttrs
+    (cfg.packages != [] || pluginPackages != [])
+    {
+      packages =
+        map
+        (resolveSpec cfg.packages)
+        ++ map specSource pluginPackages;
+    }
+  ));
 
   cliFlags = concatStringsSep " " (
     optional (cfg.defaults.provider != null)
@@ -162,12 +198,12 @@ in {
     };
 
     packages = mkOption {
-      type = listOf str;
+      type = listOf (oneOf [package str]);
       default = [];
       description = ''
-        Raw Pi package declarations written into settings.json, for example
-        `npm:remote-pi@0.7.0`. Unpinned entries may be matched by
-        `plugins.extra`; first-class plugins are toggled under `plugins`.
+        Pi package specs: derivations (preferred), local paths, or raw runtime
+        specs such as `npm:remote-pi@0.7.0`. Raw runtime specs are refused
+        unless `plugins.runtime.allow` is set.
       '';
     };
 
@@ -175,13 +211,11 @@ in {
       remote = {
         enable = mkEnableOption "remote-pi mobile access through the community relay";
 
-        version = mkOption {
-          type = nullOr str;
-          default = "0.7.0";
-          description = ''
-            Pinned remote-pi version. Null floats to the latest release, which
-            trades reproducibility for automatic updates.
-          '';
+        package = mkOption {
+          type = package;
+          default = built.remote;
+          defaultText = "packages/plugins/remote.nix";
+          description = "Nix-built remote-pi package, referenced by store path in settings.json.";
         };
 
         relayUrl = mkOption {
@@ -198,14 +232,17 @@ in {
       durable = {
         enable = mkEnableOption "pi-durable-harness crash recovery";
 
-        version = mkOption {
-          type = nullOr str;
-          default = "0.1.0";
-          description = ''
-            Pinned pi-durable-harness version. Null floats to the latest
-            release, which trades reproducibility for automatic updates.
-          '';
+        package = mkOption {
+          type = package;
+          default = built.remote;
+          defaultText = "packages/plugins/durable.nix";
+          description = "Nix-built pi-durable package, referenced by store path in settings.json.";
         };
+
+        runtime.allow = mkEnableOption ''
+          Permit package specs that Pi installs at runtime (`npm:`, `git:`,
+          URLs). These bypass the flake lockfile and are not reproducible.
+        '';
       };
 
       extra = mkOption {

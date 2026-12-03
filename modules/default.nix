@@ -12,6 +12,7 @@ args: let
       modules = args.paths.modules or ./.;
       libraries = args.paths.libraries or ../libraries;
       skills = args.paths.skills or ../skills;
+      packages = args.paths.packages or ../packages;
     };
 
   lix = import paths.libraries {inherit inputs lib paths;};

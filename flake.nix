@@ -71,8 +71,8 @@
     };
 
     libraries = import resolved.paths.libraries resolved;
-    inherit (libraries) mkArgs packagesFor;
-    build = libraries.forAllSystems {};
+    inherit (libraries) forAllSystems mapAttrs' mkArgs nameValuePair packagesFor;
+    build = forAllSystems {};
   in
     {
       #~@ Code Quality
@@ -91,11 +91,13 @@
         system: let
           packageSet = packagesFor {inherit system;};
           pi = packageSet.pi.package;
-        in {
-          inherit pi;
-          inherit (packageSet) formatter;
-          default = pi;
-        }
+        in
+          {
+            inherit pi;
+            inherit (packageSet) formatter;
+            default = pi;
+          }
+          // mapAttrs' (name: plugin: nameValuePair "pi-${name}" plugin) packageSet.plugins
       );
     }
     //

@@ -19,17 +19,20 @@ let
 in
   recursiveUpdate lib {
     attrsets = recursiveUpdate attrsets {
-      construction = {
-        inherit (attrsets) nameValuePair optionalAttrs listToAttrs genAttrs;
+      access = {
+        inherit (attrsets) attrNames attrValues;
       };
       aggregation = {
         inherit (attrsets) recursiveUpdate;
       };
+      construction = {
+        inherit (attrsets) nameValuePair optionalAttrs listToAttrs genAttrs;
+      };
+      predicates = {
+        inherit (attrsets) isDerivation;
+      };
       transformation = {
         inherit (attrsets) concatMapAttrs mapAttrs' mapAttrsToList;
-      };
-      access = {
-        inherit (attrsets) attrNames attrValues;
       };
     };
 
@@ -80,7 +83,7 @@ in
         inherit (strings) stringLength substring;
       };
       predicates = {
-        inherit (strings) hasPrefix hasSuffix;
+        inherit (strings) hasPrefix hasSuffix isString;
       };
     };
 

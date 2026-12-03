@@ -93,10 +93,12 @@
     "browserZen": {
       "inputs": {
         "home-manager": [
+          "lix",
           "dots",
           "nixHomeManager"
         ],
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -118,21 +120,25 @@
     "bun2nix": {
       "inputs": {
         "flake-parts": [
+          "lix",
           "dots",
           "ai",
           "flake-parts"
         ],
         "nixpkgs": [
+          "lix",
           "dots",
           "ai",
           "nixpkgs"
         ],
         "systems": [
+          "lix",
           "dots",
           "ai",
           "systems"
         ],
         "treefmt-nix": [
+          "lix",
           "dots",
           "ai",
           "treefmt-nix"
@@ -340,18 +346,22 @@
       },
       "locked": {
         "lastModified": 1796310596,
-        "narHash": "sha256-O8Qi8TMMblD7j7EIsRmem67iLxNIIo8XZupl5CteBqk=",
-        "path": "/home/craole/.dots",
-        "type": "path"
+        "narHash": "sha256-0H1p4F+Stp4C28c0QFLJJ8V5E1xApoNyANJK99Yvkmo=",
+        "owner": "craole-cc",
+        "repo": "dotDots",
+        "rev": "36bc7d69db64da1747abb5aa68a5febf97c2ce6a",
+        "type": "github"
       },
       "original": {
-        "path": "/home/craole/.dots",
-        "type": "path"
+        "owner": "craole-cc",
+        "repo": "dotDots",
+        "type": "github"
       }
     },
     "dux-qt-base": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "greeterDankMaterial",
           "nixpkgs"
@@ -374,6 +384,7 @@
     "dux-qt-base_2": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "shellDUXCalendar",
           "nixpkgs"
@@ -396,6 +407,7 @@
     "dux-qt-base_3": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "shellDUXFiles",
           "nixpkgs"
@@ -418,6 +430,7 @@
     "dux-qt-base_4": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "shellDUXGreeter",
           "nixpkgs"
@@ -440,6 +453,7 @@
     "editorTypix": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -461,6 +475,7 @@
     "editorVSCode": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -482,6 +497,7 @@
     "editorVSCodeExtensions": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -535,6 +551,7 @@
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
+          "lix",
           "dots",
           "ai",
           "nixpkgs"
@@ -557,6 +574,7 @@
     "flake-parts_2": {
       "inputs": {
         "nixpkgs-lib": [
+          "lix",
           "dots",
           "hermes",
           "nixpkgs"
@@ -579,6 +597,7 @@
     "flake-parts_3": {
       "inputs": {
         "nixpkgs-lib": [
+          "lix",
           "dots",
           "llmhop",
           "nixpkgs"
@@ -601,6 +620,7 @@
     "flake-parts_4": {
       "inputs": {
         "nixpkgs-lib": [
+          "lix",
           "dots",
           "styleManager",
           "nixpkgs"
@@ -710,6 +730,7 @@
         "dank-qml-common": "dank-qml-common",
         "dux-qt-base": "dux-qt-base",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -754,6 +775,7 @@
     "home-manager": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "hermes",
           "nixpkgs"
@@ -776,6 +798,7 @@
     "home-manager_2": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixChaotic",
           "nixpkgs"
@@ -795,10 +818,30 @@
         "type": "github"
       }
     },
+    "lix": {
+      "inputs": {
+        "dots": "dots",
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1796312278,
+        "narHash": "sha256-MC+CGM+PB/5JbWN5CClVKHQl+D+zOrl/5c949OZcHMw=",
+        "owner": "craole-cc",
+        "repo": "lix",
+        "rev": "0490e210cff82f8e3c138b4ae351b1b854a40572",
+        "type": "github"
+      },
+      "original": {
+        "owner": "craole-cc",
+        "repo": "lix",
+        "type": "github"
+      }
+    },
     "llmhop": {
       "inputs": {
         "flake-parts": "flake-parts_3",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ],
@@ -827,6 +870,7 @@
         "flake-schemas": "flake-schemas",
         "home-manager": "home-manager_2",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -865,6 +909,7 @@
     "nixDarwin": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -927,6 +972,7 @@
     "nixHomeManager": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -948,6 +994,7 @@
     "nixIndex": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1075,6 +1122,22 @@
     },
     "nixpkgs_4": {
       "locked": {
+        "lastModified": 1796090349,
+        "narHash": "sha256-5srci57zsJ5GoJXaLjCpxTUI/D8FJTt+uDCcC4gMcC0=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
         "lastModified": 1788316716,
         "narHash": "sha256-bc7rSpXIdn9QWGNqfWcPZWOhEVF8NoeAZkWq0XWnf/k=",
         "owner": "NixOS",
@@ -1092,11 +1155,13 @@
     "nur": {
       "inputs": {
         "flake-parts": [
+          "lix",
           "dots",
           "styleManager",
           "flake-parts"
         ],
         "nixpkgs": [
+          "lix",
           "dots",
           "styleManager",
           "nixpkgs"
@@ -1150,7 +1215,7 @@
     },
     "pi": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_5",
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
@@ -1171,16 +1236,19 @@
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "hermes",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "lix",
           "dots",
           "hermes",
           "pyproject-nix"
         ],
         "uv2nix": [
+          "lix",
           "dots",
           "hermes",
           "uv2nix"
@@ -1203,16 +1271,19 @@
     "pyproject-build-systems_2": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "llmhop",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "lix",
           "dots",
           "llmhop",
           "pyproject-nix"
         ],
         "uv2nix": [
+          "lix",
           "dots",
           "llmhop",
           "uv2nix"
@@ -1235,6 +1306,7 @@
     "pyproject-nix": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "hermes",
           "nixpkgs"
@@ -1257,6 +1329,7 @@
     "pyproject-nix_2": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "llmhop",
           "nixpkgs"
@@ -1279,6 +1352,7 @@
     "quadlet-nix": {
       "inputs": {
         "flake-parts": [
+          "lix",
           "dots",
           "llmhop",
           "flake-parts"
@@ -1301,7 +1375,7 @@
     },
     "root": {
       "inputs": {
-        "dots": "dots",
+        "lix": "lix",
         "nixCore": "nixCore",
         "nixDarwin": "nixDarwin_2",
         "nixHome": "nixHome",
@@ -1313,6 +1387,7 @@
     "rustOverlay": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1334,6 +1409,7 @@
     "secretsManager": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1357,6 +1433,7 @@
         "dank-qml-common": "dank-qml-common_2",
         "flake-compat": "flake-compat",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1381,6 +1458,7 @@
         "dank-qml-common": "dank-qml-common_3",
         "dux-qt-base": "dux-qt-base_2",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1404,6 +1482,7 @@
         "dank-qml-common": "dank-qml-common_4",
         "dux-qt-base": "dux-qt-base_3",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1425,6 +1504,7 @@
     "shellDUXGop": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1448,6 +1528,7 @@
         "dank-qml-common": "dank-qml-common_5",
         "dux-qt-base": "dux-qt-base_4",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1469,6 +1550,7 @@
     "shellDUXPlugins": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1490,6 +1572,7 @@
     "shellDUXSearch": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1511,6 +1594,7 @@
     "shellQuick": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1532,6 +1616,7 @@
     "styleCatppuccin": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1560,6 +1645,7 @@
         "flake-parts": "flake-parts_4",
         "gnome-shell": "gnome-shell",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ],
@@ -1663,6 +1749,7 @@
     "terminalWarp": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1748,6 +1835,7 @@
     "treeFormatter": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1769,6 +1857,7 @@
     "treefmt-nix": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "ai",
           "nixpkgs"
@@ -1791,11 +1880,13 @@
     "uv2nix": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "hermes",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "lix",
           "dots",
           "hermes",
           "pyproject-nix"
@@ -1818,11 +1909,13 @@
     "uv2nix_2": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "llmhop",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "lix",
           "dots",
           "llmhop",
           "pyproject-nix"
@@ -1845,6 +1938,7 @@
     "wmNiri": {
       "inputs": {
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
@@ -1867,6 +1961,7 @@
       "inputs": {
         "flake-utils": "flake-utils_2",
         "nixpkgs": [
+          "lix",
           "dots",
           "nixPackages"
         ]
