@@ -2,14 +2,15 @@
   "nodes": {
     "lix": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "treefmt": "treefmt"
       },
       "locked": {
-        "lastModified": 1796321650,
-        "narHash": "sha256-ytxWdyXkFQM/RlQrliWol25OChNSLYAv8k36iXDxv/U=",
+        "lastModified": 1796329495,
+        "narHash": "sha256-V6Qrgi1PQvO1f9rXkyAMXpo6Vv5jcFyNoPkVG7zeASE=",
         "owner": "craole-cc",
         "repo": "lix",
-        "rev": "40c06e962221214d58e220ef9c721d584ece242c",
+        "rev": "8a3d6f9c47d153ca5e986e1c56bb177227f060ca",
         "type": "github"
       },
       "original": {
@@ -184,6 +185,27 @@
         "openaiPlugins": "openaiPlugins",
         "openaiSkills": "openaiSkills",
         "pi": "pi"
+      }
+    },
+    "treefmt": {
+      "inputs": {
+        "nixpkgs": [
+          "lix",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796276933,
+        "narHash": "sha256-E2C564piKu5af5zZVZh2xQjz/eH45Dj8o8xRGfzT5L0=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "6a8b297e5511e51b6da5b6c72de8ff85aba1dcaf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
       }
     }
   },
