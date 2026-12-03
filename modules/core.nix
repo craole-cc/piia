@@ -2,6 +2,7 @@
   config,
   lix,
   pkgs,
+  system ? pkgs.stdenv.hostPlatform.system,
   ...
 } @ moduleArgs: let
   dom = "programs";
@@ -10,25 +11,48 @@
 
   inherit (lix.attrsets.aggregation) recursiveUpdate;
   inherit (lix.attrsets.construction) optionalAttrs;
+  inherit (lix.filesystem.construction) mkPath;
+  inherit (lix.generators.construction) toJSON;
   inherit (lix.lists.construction) optional;
-  inherit (lix.strings.construction) optionalString;
   inherit (lix.options.construction) mkEnableOption mkOption;
   inherit (lix.packages.access) makeBinPath;
   inherit (lix.strings.aggregation) concatStringsSep;
-  inherit (lix.generators.construction) toJSON;
+  inherit (lix.strings.construction) optionalString;
   inherit (lix.strings.transformation) escapeShellArg escapeShellArgs;
   inherit (lix.types.combinators) attrsOf enum listOf nullOr;
   inherit (lix.types.primitives) package path str;
 
-  piInput = moduleArgs.pi or null;
-  defaultPackage =
-    if piInput != null
-    then piInput.packages.${pkgs.stdenv.hostPlatform.system}.default
-    else
-      pkgs.pi or (throw ''
-        programs.pi.package is not set and `pkgs.pi` is unavailable.
-        Either enable the flake overlay or set `programs.pi.package` explicitly.
-      '');
+  credential = {
+    files = escapeShellArgs cfg.environment.credentialFiles;
+    prefixes = escapeShellArg cfg.environment.credentialPrefixes;
+    prefixMap = concatStringsSep "|" (map credential.prefixes);
+    prologue =
+      if cfg.environment.credentialPrefixes == []
+      then ''
+        set -a
+        for pattern in ${credential.files}; do
+          for candidate in $pattern; do
+            [ -f "$candidate" ] && . "$candidate"
+          done
+        done
+        set +a
+      ''
+      else ''
+        for pattern in ${credential.files}; do
+          for candidate in $pattern; do
+            [ -f "$candidate" ] || continue
+            while IFS='=' read -r key _value; do
+              case "$key" in
+                ""|\#*) continue ;;
+              esac
+              case "''${key%%_*}" in
+                ${credential.prefixMap}) export "$key" ;;
+              esac
+            done < "$candidate"
+          done
+        done
+      '';
+  };
 
   remotePackage =
     if cfg.remote.version == null
@@ -54,33 +78,6 @@
     }
   );
 
-  credentialPrologue =
-    if cfg.environment.credentialPrefixes == []
-    then ''
-      set -a
-      for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
-        for candidate in $pattern; do
-          [ -f "$candidate" ] && . "$candidate"
-        done
-      done
-      set +a
-    ''
-    else ''
-      for pattern in ${escapeShellArgs cfg.environment.credentialFiles}; do
-        for candidate in $pattern; do
-          [ -f "$candidate" ] || continue
-          while IFS='=' read -r key _value; do
-            case "$key" in
-              ""|\#*) continue ;;
-            esac
-            case "''${key%%_*}" in
-              ${concatStringsSep "|" (map escapeShellArg cfg.environment.credentialPrefixes)}) export "$key" ;;
-            esac
-          done < "$candidate"
-        done
-      done
-    '';
-
   cliFlags = concatStringsSep " " (
     optional (cfg.defaults.provider != null)
     "--provider ${escapeShellArg cfg.defaults.provider}"
@@ -91,20 +88,25 @@
   relayExport = optionalString (cfg.remote.relayUrl != null) ''
     export REMOTE_PI_RELAY=${escapeShellArg cfg.remote.relayUrl}
   '';
-
-  finalPackage = pkgs.writeShellScriptBin "pi" ''
-    ${credentialPrologue}
-    ${relayExport}
-    export PATH=${makeBinPath cfg.environment.packages}:$PATH
-    exec ${cfg.package}/bin/pi ${cliFlags} "$@"
-  '';
 in {
   options.${dom}.${mod} = {
     enable = mkEnableOption "Pi distribution for this host";
 
     package = mkOption {
       type = package;
-      default = defaultPackage;
+      default = let
+        input = moduleArgs.${mod} or null;
+      in
+        if input != null
+        then input.packages.${system}.default
+        else
+          pkgs.pi or (throw ''
+            programs.pi.package is not set and `pkgs.pi` is unavailable.
+            Either:
+              - name the input `piia` or `pi` in your flake, or
+              - enable `piia`'s overlay so `pkgs.pi` exists, or
+              - set `programs.pi.package` explicitly.
+          '');
       defaultText = "inputs.pi.packages.\${pkgs.stdenv.hostPlatform.system}.default, or pkgs.pi";
       description = "Upstream Pi package to wrap.";
     };
@@ -203,20 +205,14 @@ in {
     environment = {
       packages = mkOption {
         type = listOf package;
-        default = [
-          pkgs.ripgrep
-          pkgs.fd
-          pkgs.git
-        ];
+        default = with pkgs; [ripgrep fd git];
         defaultText = "with pkgs;[ ripgrep fd git ]";
         description = "CLI packages available on PATH for Pi and its extensions.";
       };
 
       credentialFiles = mkOption {
         type = listOf str;
-        default = [
-          "$HOME/.pi/agent/.env"
-        ];
+        default = ["$HOME/.pi/agent/.env"];
         defaultText = ''[ "$HOME/.pi/agent/.env" ]'';
         description = ''
           Ordered dotenv paths or glob patterns sourced before Pi starts.
@@ -257,7 +253,12 @@ in {
   };
 
   config.${dom}.${mod} = {
-    inherit finalPackage;
+    finalPackage = pkgs.writeShellScriptBin "pi" ''
+      ${credential.prologue}
+      ${relayExport}
+      export PATH=${makeBinPath cfg.environment.packages}:$PATH
+      exec ${mkPath cfg.package ["bin" "pi"]} ${cliFlags} "$@"
+    '';
 
     settingsJson =
       if settings == {}

@@ -86,23 +86,75 @@
       }
       resolved.args
     );
-in {
-  inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePkgsOrSystem;
+
+  #> Resolve the upstream Pi flake input from `inputs`. Prefers `piia`
+  #> over `pi` so consumers can name the input either way, or keep both
+  #> side by side. Returns `null` when neither is present, so callers can
+  #> fall back to `pkgs.pi` (overlay) or throw their own message.
+  #>
+  #> The returned attrset matches the shape `packages/pi.nix` and
+  #> `modules/default.nix` expect: `{ input, overlay, packages }`.
+  resolvePiInput = {
+    inputs ? inputs,
+    prefer ? ["piia" "pi"],
+  }: let
+    candidate =
+      builtins.foldl'
+      (found: name:
+        if found != null
+        then found
+        else let
+          input = inputs.${name} or null;
+        in
+          if input != null && input ? packages
+          then input
+          else null)
+      null
+      prefer;
+  in
+    if candidate == null
+    then null
+    else {
+      input = candidate;
+      overlay =
+        candidate.overlays.default or (throw ''
+          resolvePiInput: the resolved Pi input does not expose `overlays.default`.
+          This usually means the input is not `github:earendil-works/pi`.
+        '');
+      inherit (candidate) packages;
+    };
+
   flakes = {
-    inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePkgsOrSystem;
+    inherit forAllSystems mkArgs mkLix packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
     systems = {
       forAll = forAllSystems;
     };
     libraries = {
       inherit mkLix;
     };
-    packages = {
+    packages = recursiveUpdate packages {
       inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
     };
   };
+
   packages = {
-    inherit mkArgs packagesFor pkgsFor resolvePkgsOrSystem;
+    inherit mkArgs packagesFor pkgsFor resolvePiInput resolvePkgsOrSystem;
     construction = {inherit mkArgs packagesFor pkgsFor;};
-    resolution = {inherit resolvePkgsOrSystem;};
+    resolution = {
+      inherit resolvePiInput resolvePkgsOrSystem;
+      ofPiInput = resolvePiInput;
+      ofPkgsOrSystem = resolvePkgsOrSystem;
+    };
   };
+in {
+  inherit
+    forAllSystems
+    mkArgs
+    mkLix
+    packagesFor
+    pkgsFor
+    resolvePkgsOrSystem
+    flakes
+    packages
+    ;
 }

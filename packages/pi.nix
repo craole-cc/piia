@@ -4,11 +4,7 @@
   lix,
   paths,
   inputs,
-  input ? (
-    if (inputs ? pi) && inputs.pi != null
-    then inputs.pi
-    else throw "packages.pi: inputs.pi must be an actual input"
-  ),
+  input ? lix.packages.resolution.pi {inherit inputs;},
   pkgs,
   system ? pkgs.stdenv.hostPlatform.system,
   ...
@@ -16,15 +12,19 @@
   inherit (lix.modules.evaluation) evalModules;
   inherit (lix.attrsets.aggregation) recursiveUpdate;
 
-  #> `input` is the flake input itself; its packages are keyed by system.
-  pi = {
-    inherit input;
-    inherit (input) packages;
-    overlay = input.overlays.default;
-  };
+  #> `input` is `{ input, overlay, packages }` or `null`.
+  pi =
+    if input == null
+    then null
+    else input;
 
   specialArgs =
-    recursiveUpdate {inherit pkgs lix paths pi system;} extraArgs;
+    recursiveUpdate {inherit pkgs lix paths system;} (
+      if pi != null
+      then {inherit pi;}
+      else {}
+    )
+    // extraArgs;
 
   evaluated = let
     eval = evalModules {
@@ -35,10 +35,23 @@
     options = eval.options.programs.pi;
   in {
     inherit config options;
-    args = recursiveUpdate pi {inherit config options;};
+    args =
+      (
+        if pi != null
+        then pi
+        else {}
+      )
+      // {inherit config options;};
   };
 
   package = evaluated.config.finalPackage.overrideAttrs (old: {
     passthru = (old.passthru or {}) // evaluated.args;
   });
-in {pi = evaluated.args // {inherit package;};}
+in
+  if pi == null
+  then
+    throw ''
+      packages.pi: no Pi flake input found under `inputs.piia` or `inputs.pi`.
+      Add one of them to your flake inputs, or set `programs.pi.package` explicitly.
+    ''
+  else {pi = evaluated.args // {inherit package;};}
