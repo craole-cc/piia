@@ -3,7 +3,11 @@
   _module,
   imports,
   ...
-}: {config, lix, ...}: let
+}: {
+  config,
+  lix,
+  ...
+}: let
   inherit (lib.attrsets) mapAttrs' optionalAttrs nameValuePair;
   inherit (lib.modules) mkIf mkMerge;
   inherit (lib.meta) hiPrio;
