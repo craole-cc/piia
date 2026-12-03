@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796320259,
-        "narHash": "sha256-KRs1uDLQan6FRm55a7BdDUVUVqVSzfVuKcH8VXlBIMc=",
+        "lastModified": 1796321650,
+        "narHash": "sha256-ytxWdyXkFQM/RlQrliWol25OChNSLYAv8k36iXDxv/U=",
         "owner": "craole-cc",
         "repo": "lix",
-        "rev": "6051391238ea5543ae1aa6bd94c54bb17f7fd1bc",
+        "rev": "40c06e962221214d58e220ef9c721d584ece242c",
         "type": "github"
       },
       "original": {
